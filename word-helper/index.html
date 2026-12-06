@@ -72,6 +72,11 @@ h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spac
 .chip{font:700 20px Andika,sans-serif;padding:8px 18px;border-radius:99px;border:0;background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 25%,transparent);min-height:48px}
 .clear{font:700 15px Andika,sans-serif;background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;margin-left:6px}
 .note{font-size:14px;opacity:.8;margin-top:18px}
+.grown{margin-top:10px;font-size:15px;background:var(--soft);border-radius:16px;padding:10px 16px}
+.grown summary{cursor:pointer;font-weight:700;min-height:32px}
+.grown label{display:block;margin:8px 0 4px}
+.grown select{font:16px Andika,sans-serif;padding:10px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);width:100%;max-width:420px}
+.grown p{margin:10px 0 4px}
 @media(prefers-reduced-motion:reduce){.mic.on,.dots i{animation:none}.tile{transition:none}}
 @media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.ask{flex-direction:row;flex-wrap:wrap;justify-content:center}.mic{width:130px;height:130px}.mic svg{width:60px;height:60px}}
 @media(max-width:520px){.card{padding:20px 16px 20px 46px}.card::before{left:32px}.holes{left:7px}.holes i{width:14px;height:14px}.btn{font-size:19px;padding:8px 16px}}
@@ -112,6 +117,12 @@ h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spac
         <div class="chips" id="chips"></div>
       </div>
       <p class="note">The first word on the page is an example. Tap a word in My words to hear it again. Meanings come from a free online dictionary.</p>
+      <details class="grown">
+        <summary>For grown-ups: choose the voice</summary>
+        <label for="voice">Voice</label>
+        <select id="voice"></select>
+        <p>Voices marked ★ sound the most natural. To get more, on the iPad go to Settings › Accessibility › Spoken Content › Voices › English, and download an "Enhanced" or "Premium" voice (for example Ava, Zoe or Isha). Then reload this page.</p>
+      </details>
     </section>
   </div>
 </div>
@@ -158,13 +169,43 @@ function renderChips() {
 
 /* ---- the iPad's own voice ---- */
 let voice = null;
-function pickVoice() {
-  try {
-    const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-    voice = vs.find(v => /en-IN/i.test(v.lang)) || vs.find(v => /Samantha|Karen|Daniel/i.test(v.name)) || vs.find(v => v.default) || vs[0] || null;
-  } catch (e) {}
+/* novelty and old robotic voices that iPad lists alongside the real ones */
+const ROBOTIC = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Fred|Junior|Ralph|Kathy|Princess/i;
+function score(v) {
+  const n = (v.name + " " + v.voiceURI).toLowerCase();
+  let s = 0;
+  if (n.includes("premium")) s += 100;
+  else if (n.includes("enhanced")) s += 60;
+  if (/ava|zoe|samantha|isha|evan|nathan|serena|allison|susan|tom|karen|daniel|moira|tessa/.test(n)) s += 20;
+  if (/en-in/i.test(v.lang)) s += 10;
+  if (/en-(us|gb|au|ie)/i.test(v.lang)) s += 5;
+  if (v.localService === false) s -= 5;
+  return s;
 }
-try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {}
+function goodVoices() {
+  try { return speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang) && !ROBOTIC.test(v.name)).sort((a, b) => score(b) - score(a)); } catch (e) { return []; }
+}
+function pickVoice() {
+  const vs = goodVoices();
+  if (!vs.length) return;
+  let saved = ""; try { saved = localStorage.getItem("wh-voice") || ""; } catch (e) {}
+  voice = vs.find(v => v.voiceURI === saved) || vs[0];
+  const sel = $("voice"); if (!sel) return;
+  sel.innerHTML = "";
+  vs.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v.voiceURI;
+    o.textContent = v.name.replace(/\s*\(.*\)$/, "") + " (" + v.lang + ")" + (/premium|enhanced/i.test(v.name + v.voiceURI) ? " ★" : "");
+    if (v === voice) o.selected = true;
+    sel.append(o);
+  });
+}
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; setTimeout(pickVoice, 600); } catch (e) {}
+$("voice").addEventListener("change", e => {
+  voice = goodVoices().find(v => v.voiceURI === e.target.value) || voice;
+  try { localStorage.setItem("wh-voice", e.target.value); } catch (er) {}
+  unlock(); say("Hello! This is my voice.");
+});
 function say(text, rate) {
   return new Promise(res => {
     try {
