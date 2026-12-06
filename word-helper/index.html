@@ -48,9 +48,15 @@ h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spac
 .tile{font:700 clamp(48px,8vw,92px)/1 Andika,sans-serif;padding:8px 6px;border-radius:14px;transition:background .15s,transform .15s;color:var(--ink)}
 .tile.lit{background:var(--bg);transform:translateY(-6px) scale(1.08);color:#1d2b53}
 .tile.gap{width:.4em}
-.syl{font-size:24px;margin:0 0 16px}
-.syl b{color:var(--blue)}
-.syl span{color:var(--red);font-weight:700;margin:0 4px}
+.sounds{margin:0 0 18px}
+.sounds .lab{font-size:19px;margin:0 0 8px}
+.chunks{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.chunk{font:700 30px/1 Andika,sans-serif;padding:10px 16px;border-radius:16px;border:3px solid var(--blue);background:var(--paper);color:var(--blue);min-height:56px;cursor:pointer;touch-action:manipulation;transition:transform .15s,background .15s}
+.chunk.stress{border-color:var(--red);color:var(--red);font-size:36px}
+.chunk.lit{background:var(--bg);color:#1d2b53;transform:translateY(-4px) scale(1.06)}
+.sep{font-weight:700;opacity:.45;font-size:24px}
+.ipa{font-size:15px;opacity:.75;margin:10px 0 0}
+.fix button{font:700 18px Andika,sans-serif;margin-left:8px;padding:6px 14px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
 .btns{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
 .btn{display:inline-flex;align-items:center;gap:10px;font:800 22px "Baloo 2",sans-serif;padding:10px 22px;min-height:60px;border-radius:20px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;touch-action:manipulation}
 .btn:active{transform:translateY(3px)}
@@ -94,7 +100,7 @@ h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spac
       </button>
       <p class="miclabel" id="miclabel">Tap and say a word</p>
       <p class="heard" id="heard" hidden></p>
-      <p class="hint" id="michint">Then say one word, like “elephant”.</p>
+      <p class="hint" id="michint">Say a word, like “elephant”, or spell it out: “E, L, E…”</p>
       
     </section>
 
@@ -103,7 +109,7 @@ h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spac
         <div class="holes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <div id="fix"></div>
         <div class="word" id="word"></div>
-        <p class="syl" id="syl"></p>
+        <div class="sounds" id="sounds"></div>
         <div class="btns">
           <button class="btn" id="say"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Hear it</button>
           <button class="btn" id="spell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 8.5 6 13 18M5.7 14h5.6M16 9h4l-4 9h4"/></svg>Spell it</button>
@@ -131,7 +137,7 @@ h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spac
 <script>
 {
 const $ = id => document.getElementById(id);
-const SAMPLE = {word:"butterfly",syllables:["but","ter","fly"],pos:"naming word",meaning:"An insect with big, colourful wings that flies from flower to flower.",example:"I saw a yellow butterfly in the garden today."};
+const SAMPLE = {word:"butterfly",chunks:[{text:"but",stress:true},{text:"er",stress:false},{text:"fly",stress:false}],ipa:"/ˈbʌtəflaɪ/",pos:"naming word",meaning:"An insect with big, colourful wings that flies from flower to flower.",example:"I saw a yellow butterfly in the garden today."};
 let cur = null, spelling = false, rec = null;
 let mine = [];
 try { mine = JSON.parse(localStorage.getItem("wh-words") || "[]"); } catch (e) {}
@@ -142,14 +148,53 @@ function showWord(w) {
   const box = $("word"); box.innerHTML = "";
   [...w].forEach(ch => { const s = document.createElement("span"); s.className = ch === " " ? "tile gap" : "tile"; s.textContent = ch; box.append(s); });
 }
-function showSyl(parts) {
-  const el = $("syl"); el.innerHTML = "";
-  if (!parts || parts.length < 2) return;
-  el.append("Say it in parts: ");
-  parts.forEach((p, i) => {
-    if (i) { const d = document.createElement("span"); d.textContent = "•"; el.append(d); }
-    const b = document.createElement("b"); b.textContent = p; el.append(b);
+/* sound chunks: [{text, stress}] — tap one to hear it, or say them slowly in order */
+let slow = false, audioEl = null;
+const SPEAK_AS = { i: "ih", e: "eh", a: "ah", u: "uh", o: "aw", y: "ee" };
+function chunkSpeech(t) { t = t.toLowerCase(); return SPEAK_AS[t] || t.replace(/igh$/, "eye").replace(/^igh/, "eye"); }
+function mkBtn(cls, label, fn) { const b = document.createElement("button"); b.className = cls; b.innerHTML = label; b.onclick = fn; return b; }
+const ICON_SLOW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3-1 4-6 9-6s5 4 9 4M7 17v2M17 16v3"/><circle cx="12" cy="7" r="3"/></svg>';
+const ICON_PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 7a4 4 0 0 1 0 6M19.5 4.5a8 8 0 0 1 0 11"/></svg>';
+function showSounds(d) {
+  const el = $("sounds"); el.innerHTML = "";
+  const ch = d && d.chunks || [];
+  if (!ch.length) return;
+  const lab = document.createElement("p"); lab.className = "lab";
+  lab.textContent = ch.length > 1 ? "Say it in parts. The red part is the strong beat:" : "It sounds like:";
+  const row = document.createElement("div"); row.className = "chunks";
+  ch.forEach((c, i) => {
+    if (i) { const s = document.createElement("span"); s.className = "sep"; s.textContent = "·"; row.append(s); }
+    const b = document.createElement("button");
+    b.className = "chunk" + (c.stress && ch.length > 1 ? " stress" : "");
+    b.textContent = c.stress && ch.length > 1 ? c.text.toUpperCase() : c.text;
+    b.onclick = () => { unlock(); slow = false; stopSpeaking(); light(i); say(chunkSpeech(c.text), 0.7).then(() => light(-1)); };
+    row.append(b);
   });
+  const btns = document.createElement("div"); btns.className = "btns";
+  if (ch.length > 1) btns.append(mkBtn("btn", ICON_SLOW + "Say it slowly", sayParts));
+  if (d.audio) btns.append(mkBtn("btn", ICON_PERSON + "Real person", playReal));
+  el.append(lab, row, btns);
+  if (d.ipa) { const p = document.createElement("p"); p.className = "ipa"; p.textContent = "Dictionary sounds: " + d.ipa; el.append(p); }
+}
+function light(i) { document.querySelectorAll("#sounds .chunk").forEach((b, j) => b.classList.toggle("lit", j === i)); }
+async function sayParts() {
+  unlock(); spelling = false;
+  if (slow) { slow = false; stopSpeaking(); return; }
+  slow = true;
+  const ch = cur && cur.chunks || [];
+  for (let i = 0; i < ch.length && slow; i++) {
+    light(i);
+    await Promise.race([say(chunkSpeech(ch[i].text), 0.65), wait(2200)]);
+    await wait(250);
+  }
+  light(-1);
+  if (slow) { await wait(300); await say(cur.word, 0.8); }
+  slow = false;
+}
+function playReal() {
+  if (!cur || !cur.audio) return;
+  stopSpeaking(); slow = false; spelling = false;
+  try { if (audioEl) audioEl.pause(); audioEl = new Audio(cur.audio); audioEl.play().catch(() => say(cur.word)); } catch (e) { say(cur.word); }
 }
 function showMeaning(d) {
   const m = $("mean"); m.innerHTML = "";
@@ -246,7 +291,127 @@ function syllables(w) {
   if (w.length <= 4 || /\s/.test(w)) return [];
   const m = w.toLowerCase().match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy]*$|[^aeiouy](?=[^aeiouy]))?/g);
   if (!m || m.join("") !== w.toLowerCase() || m.length < 2) return [];
-  return m;
+  return m.map(t => ({ text: t, stress: false }));
+}
+
+/* ---- dictionary sounds (IPA) turned into easy chunks, e.g. /ˈɛlɪfənt/ → EL · i · funt ---- */
+const IPA_UNITS = [
+  ["ɜːɹ","ur",1],["ɑːɹ","ar",1],["ɔːɹ","or",1],["aɪ","igh",1],["eɪ","ay",1],["ɔɪ","oy",1],["aʊ","ow",1],["oʊ","oh",1],["əʊ","oh",1],
+  ["ɪə","eer",1],["ɪɹ","eer",1],["iɹ","eer",1],["eə","air",1],["ɛə","air",1],["ɛɹ","air",1],["eɹ","air",1],["ʊə","oor",1],["ʊɹ","oor",1],
+  ["ɜː","ur",1],["ɝ","ur",1],["ɚ","er",1],["əɹ","er",1],["ɑɹ","ar",1],["ɔɹ","or",1],["ɑː","ah",1],["ɔː","aw",1],["iː","ee",1],["uː","oo",1],
+  ["ɪ","i",2],["ɛ","e",2],["e","e",2],["æ","a",2],["ʌ","u",2],["ɒ","o",2],["ʊ","oo",2],["a","a",2],
+  ["ə","uh",1],["ɐ","uh",1],["ᵻ","i",1],["ɨ","i",1],["i","ee",1],["u","oo",1],["ɑ","ah",1],["ɔ","aw",1],["o","oh",1],["ɵ","oh",1],["ɜ","ur",1],
+  ["tʃ","ch",0],["dʒ","j",0],["θ","th",0],["ð","th",0],["ʃ","sh",0],["ʒ","zh",0],["ŋ","ng",0],["j","y",0],["ɹ","r",0],["r","r",0],["ɡ","g",0],
+  ["g","g",0],["ɾ","t",0],["ɫ","l",0],["ʍ","wh",0],["x","k",0],["c","k",0],
+  ...[..."bdfhklmnpstvwz"].map(c => [c, c, 0])
+];
+const ONSETS = new Set(["pl","bl","kl","ɡl","gl","fl","sl","pɹ","bɹ","tɹ","dɹ","kɹ","ɡɹ","gɹ","fɹ","θɹ","ʃɹ","tw","kw","sw","dw","sp","st","sk","sm","sn","pj","bj","kj","mj","fj","vj","hj","spl","spɹ","stɹ","skɹ","skw","stj"]);
+function respell(ipa) {
+  let s = String(ipa || "").split(",")[0].replace(/[\/\[\]()]/g, "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+  if (!s) return [];
+  const units = [];
+  let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === "ˈ" || c === "ˌ" || c === "." || c === "'") { units.push({ mark: c === "'" ? "ˈ" : c }); i++; continue; }
+    const hit = IPA_UNITS.find(([k]) => s.startsWith(k, i));
+    if (!hit) { i++; continue; }
+    units.push({ ipa: hit[0], out: hit[1], v: hit[2] > 0, short: hit[2] === 2 });
+    i += hit[0].length;
+  }
+  const vowels = units.map((u, k) => u.v ? k : -1).filter(k => k >= 0);
+  if (!vowels.length) return [];
+  /* which vowels carry the main beat */
+  const stressed = new Set();
+  vowels.forEach((vk, n) => {
+    const from = n ? vowels[n - 1] + 1 : 0;
+    for (let k = from; k < vk; k++) if (units[k].mark === "ˈ") stressed.add(vk);
+  });
+  /* where each syllable after the first begins */
+  const starts = [0];
+  for (let n = 1; n < vowels.length; n++) {
+    const a = vowels[n - 1], b = vowels[n];
+    let mk = -1;
+    for (let k = a + 1; k < b; k++) if (units[k].mark) mk = k;
+    if (mk >= 0) { starts.push(mk); continue; }
+    const cons = []; for (let k = a + 1; k < b; k++) cons.push(k);
+    let take = 0;
+    for (let t = Math.min(3, cons.length); t >= 1; t--) {
+      const str = cons.slice(cons.length - t).map(k => units[k].ipa).join("");
+      if (t === 1 ? units[cons[cons.length - 1]].ipa !== "ŋ" : ONSETS.has(str)) { take = t; break; }
+    }
+    if (take === cons.length && cons.length && units[a].short && (stressed.has(a) || cons.length > 1)) take--;
+    starts.push(b - take);
+  }
+  const out = [];
+  starts.forEach((st, n) => {
+    const en = n + 1 < starts.length ? starts[n + 1] : units.length;
+    const seg = units.slice(st, en).filter(u => !u.mark);
+    let txt = "";
+    seg.forEach((u, k) => {
+      let o = u.out;
+      const last = k === seg.length - 1;
+      if (o === "uh" && !last) o = "u";
+      if (o === "igh") o = last ? (k ? "y" : "eye") : "igh";
+      if (o === "ee" && last && k && n === starts.length - 1 && seg.length > 1) o = "ee";
+      txt += o;
+    });
+    if (txt) out.push({ text: txt, stress: stressed.has(vowels[n]) });
+  });
+  return out;
+}
+function pickPhonetics(entries) {
+  const ph = entries.flatMap(e => [...(e.phonetics || []), ...(e.phonetic ? [{ text: e.phonetic }] : [])]);
+  const withAudio = ph.filter(p => p.audio);
+  const audio = (withAudio.find(p => /-uk\.mp3$/.test(p.audio)) || withAudio.find(p => /-us\.mp3$/.test(p.audio)) || withAudio[0] || {}).audio || "";
+  const fromAudio = ph.find(p => p.audio === audio && p.text);
+  const ipa = (fromAudio || ph.find(p => p.text) || {}).text || "";
+  return { audio: /^https:\/\//.test(audio) ? audio : "", ipa };
+}
+
+/* ---- understanding what he said: a word, or a word spelled letter by letter ---- */
+const LETTERS = { a:"a",ay:"a",b:"b",bee:"b",be:"b",c:"c",see:"c",sea:"c",si:"c",d:"d",dee:"d",di:"d",e:"e",ee:"e",f:"f",ef:"f",eff:"f",g:"g",gee:"g",ji:"g",h:"h",aitch:"h",haitch:"h",edge:"h",i:"i",eye:"i",j:"j",jay:"j",k:"k",kay:"k",l:"l",el:"l",ell:"l",m:"m",em:"m",n:"n",en:"n",o:"o",oh:"o",p:"p",pee:"p",pea:"p",q:"q",queue:"q",cue:"q",r:"r",are:"r",ar:"r",s:"s",es:"s",ess:"s",t:"t",tee:"t",tea:"t",u:"u",you:"u",v:"v",vee:"v",w:"w",x:"x",ex:"x",y:"y",why:"y",z:"z",zed:"z",zee:"z" };
+function understand(t) {
+  const toks = String(t).toLowerCase().replace(/[-–.,!?"]/g, " ").split(/\s+/).filter(Boolean);
+  /* longest run of letter names, allowing "double x" and "double u" for w */
+  let best = null;
+  for (let s = 0; s < toks.length; s++) {
+    let letters = "", singles = 0, k = s;
+    while (k < toks.length) {
+      const tk = toks[k];
+      if (tk === "double" && k + 1 < toks.length) {
+        const nx = toks[k + 1];
+        if (nx === "u" || nx === "you") { letters += "w"; k += 2; continue; }
+        if (LETTERS[nx]) { letters += LETTERS[nx] + LETTERS[nx]; singles++; k += 2; continue; }
+        break;
+      }
+      if (!LETTERS[tk]) break;
+      letters += LETTERS[tk]; if (tk.length === 1) singles++; k++;
+    }
+    const used = k - s;
+    if (letters.length >= 3 && used >= 3 && singles * 2 >= used && (!best || letters.length > best.word.length)) best = { word: letters, spelled: true };
+  }
+  if (best) return best;
+  /* a single block like "ELEPHANT" said as letters can come back already joined */
+  let w = String(t).toLowerCase().replace(/[.!?,"]+/g, " ").trim();
+  for (let n = 0; n < 3; n++) w = w.replace(/^(please |how (do|to|should) (you |i )?(say|spell|pronounce|read)( the word)?|what('s| is| does)( the)?( meaning of| word)?|meaning of|tell me|the word|spell|say|pronounce)\s+/, "");
+  w = w.replace(/\s+(mean|means|word|please)$/, "");
+  return { word: w.split(/\s+/).slice(0, 3).join(" "), spelled: false };
+}
+function showFix(text, btnLabel, fn) {
+  const box = $("fix"); box.innerHTML = "";
+  if (!text) return;
+  const p = document.createElement("p"); p.className = "fix"; p.textContent = text;
+  if (btnLabel) { const b = document.createElement("button"); b.textContent = btnLabel; b.onclick = fn; p.append(b); }
+  box.append(p);
+}
+async function suggest(w) {
+  try {
+    const r = await fetch("https://api.datamuse.com/sug?max=1&s=" + encodeURIComponent(w));
+    const j = await r.json();
+    const s = j && j[0] && String(j[0].word || "");
+    return s && s.toLowerCase() !== w ? s.toLowerCase() : "";
+  } catch (e) { return ""; }
 }
 function simplest(entries) {
   let best = null;
@@ -260,24 +425,42 @@ function simplest(entries) {
 }
 
 let seq = 0;
-async function lookup(raw) {
+async function lookup(raw, opts) {
+  opts = opts || {};
   const w = String(raw || "").trim().toLowerCase().replace(/[.!?,"]+/g, "");
   if (!w) return;
-  spelling = false; stopSpeaking();
+  spelling = false; slow = false; stopSpeaking();
   const my = ++seq;
-  cur = { word: w, syllables: syllables(w), meaning: "" };
+  cur = { word: w, chunks: syllables(w), meaning: "" };
   $("heard").hidden = true;
-  showWord(w); showSyl(cur.syllables);
-  say(w);
+  if (opts.spelled) showFix("You spelled " + w.toUpperCase().split("").join("-") + ". Let's say it!");
+  else if (!opts.keepFix) showFix("");
+  showWord(w); showSounds(cur);
+  if (!opts.quiet) say(w);
   mine = [w, ...mine.filter(x => x !== w)]; saveMine(); renderChips();
   showMeaning("loading");
   try {
     const r = await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(w));
     if (my !== seq) return;
-    if (r.status === 404) { showMeaning("I don't know a meaning for this one. Ask Mummy or Daddy!"); return; }
+    if (r.status === 404) {
+      const s = await suggest(w);
+      if (my !== seq) return;
+      if (s) {
+        mine = mine.filter(x => x !== w); saveMine();
+        showFix((opts.spelled ? "You spelled " + w.toUpperCase().split("").join("-") + ". " : "") + "I think you mean “" + s + "”. Here it is!");
+        return lookup(s, { keepFix: true });
+      }
+      showMeaning("I don't know a meaning for this one. Ask Mummy or Daddy!");
+      return;
+    }
     if (!r.ok) throw new Error("http " + r.status);
-    const b = simplest(await r.json());
+    const entries = await r.json();
     if (my !== seq) return;
+    const ph = pickPhonetics(entries);
+    const chunks = respell(ph.ipa);
+    cur = { ...cur, audio: ph.audio, ipa: ph.ipa, chunks: chunks.length ? chunks : cur.chunks };
+    showSounds(cur);
+    const b = simplest(entries);
     if (!b) { showMeaning("I don't know a meaning for this one. Ask Mummy or Daddy!"); return; }
     cur = { ...cur, ...b };
     showMeaning(cur);
@@ -290,7 +473,6 @@ async function lookup(raw) {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function setMic(on, label) { $("mic").classList.toggle("on", on); $("miclabel").textContent = label; }
 function showHeard(t) { const h = $("heard"); h.textContent = t; h.hidden = !t; }
-function firstWords(t) { return String(t).trim().split(/\s+/).slice(0, 3).join(" "); }
 
 $("mic").onclick = () => {
   unlock(); stopSpeaking(); spelling = false;
@@ -306,8 +488,8 @@ $("mic").onclick = () => {
     rec.onerror = e => { err = e.error || "error"; };
     rec.onend = () => {
       rec = null; setMic(false, "Tap and say a word");
-      $("michint").textContent = "Then say one word, like “elephant”.";
-      if (got.trim()) lookup(firstWords(got));
+      $("michint").textContent = "Say a word, like “elephant”, or spell it out: “E, L, E…”";
+      if (got.trim()) { const u = understand(got); lookup(u.word, { spelled: u.spelled }); }
       else if (err === "not-allowed" || err === "service-not-allowed") $("michint").textContent = "Please allow the microphone. On iPad: Settings › Safari › Microphone, and turn on Siri & Dictation.";
       else $("michint").textContent = "I didn't hear a word. Tap and try again!";
     };
@@ -321,7 +503,7 @@ $("saymean").onclick = () => { unlock(); spelling = false; if (cur && cur.meanin
 $("clear").onclick = () => { mine = []; saveMine(); renderChips(); };
 
 cur = SAMPLE;
-showWord(SAMPLE.word); showSyl(SAMPLE.syllables); showMeaning(SAMPLE);
+showWord(SAMPLE.word); showSounds(SAMPLE); showMeaning(SAMPLE);
 renderChips();
 if (!SR) { $("miclabel").textContent = "Open in Safari"; $("michint").textContent = "This browser can't listen for words."; }
 }
