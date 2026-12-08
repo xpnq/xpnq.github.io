@@ -40,13 +40,18 @@ body{margin:0;background:var(--panel);color:#fff;font:700 16px/1.3 Nunito,system
 .big:active{transform:translateY(4px);box-shadow:0 2px 0 #b8860b}
 .tilt{position:absolute;left:10px;top:10px;font-size:12px;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:999px}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 0 14px}
-.steer{display:grid;grid-template-columns:1fr 1fr;gap:12px;grid-column:1/-1}
+.steer{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;background:#3a3658;border-radius:18px;padding:8px 14px;box-shadow:0 5px 0 #26233d}
+.steer span{font:400 22px/1 'Lilita One',sans-serif;color:#c9c6e0}
+#wheel{-webkit-appearance:none;appearance:none;width:100%;height:56px;background:transparent;margin:0;touch-action:none;cursor:pointer}
+#wheel::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,#55507a,#7a74a8 50%,#55507a)}
+#wheel::-moz-range-track{height:14px;border-radius:7px;background:linear-gradient(90deg,#55507a,#7a74a8 50%,#55507a)}
+#wheel::-webkit-slider-thumb{-webkit-appearance:none;width:46px;height:46px;margin-top:-16px;border-radius:50%;background:var(--sun);border:4px solid #fff;box-shadow:0 3px 0 #b8860b}
+#wheel::-moz-range-thumb{width:40px;height:40px;border-radius:50%;background:var(--sun);border:4px solid #fff;box-shadow:0 3px 0 #b8860b}
+#wheel:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:12px}
 .pedal{height:clamp(80px,13vh,116px);border:0;border-radius:22px;font:400 clamp(26px,7vw,34px)/1 'Lilita One',sans-serif;color:#fff;cursor:pointer;touch-action:none}
 .brake{background:var(--stop);box-shadow:0 8px 0 var(--stopD)}
 .gas{background:var(--go);box-shadow:0 8px 0 var(--goD)}
 .pedal.on{transform:translateY(6px);box-shadow:0 2px 0 rgba(0,0,0,.4)}
-.arrow{height:56px;border:0;border-radius:16px;background:#3a3658;color:#fff;font:400 28px/1 'Lilita One',sans-serif;box-shadow:0 5px 0 #26233d;cursor:pointer;touch-action:none}
-.arrow.on{transform:translateY(4px);box-shadow:0 1px 0 #26233d}
 @media(prefers-reduced-motion:reduce){.big:active,.pedal.on{transform:none}}
 </style>
 </head>
@@ -65,7 +70,7 @@ body{margin:0;background:var(--panel);color:#fff;font:700 16px/1.3 Nunito,system
     <div class="tilt" id="tilt">Tilt: off</div>
     <div class="overlay" id="overlay">
       <h1 id="otitle">Sriram's Car Race</h1>
-      <p id="otext">Tilt the phone to steer. Hold GO to drive, press STOP to brake. Drive through 4 worlds!</p>
+      <p id="otext">Tilt the phone or slide the yellow knob to steer. Hold GO to drive, press STOP to brake. Drive through 4 worlds!</p>
       <div class="pick" id="pick"></div>
       <div class="legend" id="legend">
         <span>⭐</span><span>Star: collect them all</span>
@@ -79,9 +84,10 @@ body{margin:0;background:var(--panel);color:#fff;font:700 16px/1.3 Nunito,system
     </div>
   </div>
   <div class="controls">
-    <div class="steer" id="steer" hidden>
-      <button class="arrow" id="left" aria-label="Steer left">◀</button>
-      <button class="arrow" id="right" aria-label="Steer right">▶</button>
+    <div class="steer" id="steer">
+      <span aria-hidden="true">◀</span>
+      <input type="range" id="wheel" min="0" max="10000" step="1" value="5000" aria-label="Steering: slide left or right to move the car">
+      <span aria-hidden="true">▶</span>
     </div>
     <button class="pedal brake" id="brake">STOP</button>
     <button class="pedal gas" id="gas">GO</button>
@@ -102,7 +108,10 @@ const WORLDS=[
 ];
 const LEVEL=450,MAX=12,LANES=3;
 let W=0,H=0,dpr=1,g,running=false,last=0,myCol=MYCARS[0];
-let input={gas:false,brake:false,left:false,right:false,tilt:0},tiltOn=false,neutral=null;
+let input={gas:false,brake:false,left:false,right:false,tilt:0},tiltOn=false,neutral=null,useSlider=false;
+const wheel=document.getElementById('wheel');const XMIN=.1,XMAX=.9;
+const sliderX=()=>XMIN+(XMAX-XMIN)*wheel.value/10000;
+const syncWheel=()=>{wheel.value=Math.round((g.x-XMIN)/(XMAX-XMIN)*10000);};
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 let best={dist:0,stars:0};try{best=JSON.parse(localStorage.getItem('sriramRace'))||best}catch(e){}
 
@@ -203,8 +212,11 @@ function step(dt){
   if(g.bump>0){g.bump-=dt;g.speed=Math.max(0,g.speed-dt*20);}
   if(g.spin>0)g.spin-=dt;if(g.shield>0)g.shield-=dt;if(g.banner>0)g.banner-=dt*.6;
   g.fx.forEach(f=>{f.t-=dt;f.y-=dt*50;});g.fx=g.fx.filter(f=>f.t>0);
-  let s=tiltOn?input.tilt:0;if(input.left)s=-1;if(input.right)s=1;if(g.spin>0)s=Math.sin(g.spin*14)*.8;
-  const grip=Math.min(1,.25+g.speed/5);g.x=Math.max(.1,Math.min(.9,g.x+s*dt*.9*grip));
+  if(input.left||input.right){useSlider=true;wheel.value=Math.max(0,Math.min(10000,+wheel.value+(input.right?1:-1)*dt*6000));}
+  if(g.spin>0){g.x=Math.max(XMIN,Math.min(XMAX,g.x+Math.sin(g.spin*14)*.8*dt*.9));}
+  else if(useSlider){g.x+=(sliderX()-g.x)*Math.min(1,dt*14);}
+  else if(tiltOn){const grip=Math.min(1,.25+g.speed/5);g.x=Math.max(XMIN,Math.min(XMAX,g.x+input.tilt*dt*.9*grip));}
+  if(!wheelHeld&&!useSlider)syncWheel();
   const v=g.speed*.09;g.scroll+=g.speed*dt*60;g.dist+=g.speed*dt*3;
   const lvl=Math.min(WORLDS.length-1,Math.floor(g.dist/LEVEL));
   if(lvl>g.world){g.world=lvl;g.banner=2.2;beep([523,659,784,1047],.14,'square',.1);}
@@ -247,20 +259,25 @@ function onTilt(e){if(e.gamma==null)return;
   let v=ang==90?e.beta:ang==-90||ang==270?-e.beta:e.gamma;
   if(neutral==null)neutral=v;let d=v-neutral;if(Math.abs(d)<3)d=0;
   input.tilt=Math.max(-1,Math.min(1,d/22));
-  if(!tiltOn){tiltOn=true;$('tilt').textContent='Tilt: on';$('steer').hidden=true;}}
+  if(!wheelHeld&&Math.abs(input.tilt)>.35)useSlider=false;
+  if(!tiltOn){tiltOn=true;$('tilt').textContent='Tilt: on (or use the slider)';}}
 async function enableTilt(){
   try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted')throw 0;}
     window.addEventListener('deviceorientation',onTilt);}catch(e){}
-  setTimeout(()=>{if(!tiltOn){$('tilt').textContent='Tilt not working here: use arrows';$('steer').hidden=false;}},1500);}
+  setTimeout(()=>{if(!tiltOn){$('tilt').textContent='Steer with the slider';useSlider=true;}},1500);}
 
-$('start').addEventListener('click',()=>{audioInit();neutral=null;enableTilt();reset();$('overlay').hidden=true;g.banner=2.2;running=true;last=performance.now();beep([523,659,784],.12);requestAnimationFrame(loop);});
+$('start').addEventListener('click',()=>{audioInit();neutral=null;enableTilt();reset();useSlider=!tiltOn;wheel.value=5000;$('overlay').hidden=true;g.banner=2.2;running=true;last=performance.now();beep([523,659,784],.12);requestAnimationFrame(loop);});
 
 function hold(id,key){const b=$(id);
   const on=e=>{e.preventDefault();input[key]=true;b.classList.add('on');};
   const off=()=>{input[key]=false;b.classList.remove('on');};
   b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,off));
   b.addEventListener('contextmenu',e=>e.preventDefault());}
-hold('gas','gas');hold('brake','brake');hold('left','left');hold('right','right');
+hold('gas','gas');hold('brake','brake');
+let wheelHeld=false;
+wheel.addEventListener('input',()=>{useSlider=true;});
+wheel.addEventListener('pointerdown',()=>{wheelHeld=true;useSlider=true;});
+['pointerup','pointercancel'].forEach(n=>wheel.addEventListener(n,()=>{wheelHeld=false;}));
 const keys={ArrowUp:'gas',ArrowDown:'brake',ArrowLeft:'left',ArrowRight:'right',' ':'brake'};
 addEventListener('keydown',e=>{if(keys[e.key]){input[keys[e.key]]=true;e.preventDefault();}});
 addEventListener('keyup',e=>{if(keys[e.key])input[keys[e.key]]=false;});
