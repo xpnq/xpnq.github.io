@@ -73,6 +73,30 @@ h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spac
 @keyframes bob{50%{transform:translateY(-8px)}}
 .fix{background:var(--soft);border-radius:14px;padding:8px 14px;margin:0 0 14px;font-size:18px}
 .mine{margin-top:26px}
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+.tab{font:800 21px "Baloo 2",sans-serif;padding:8px 22px;min-height:54px;border-radius:99px;border:3px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;touch-action:manipulation}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.mic.blue{background:var(--blue);box-shadow:0 8px 0 #1864ab}
+.big{font:800 clamp(30px,4.5vw,42px)/1.1 "Baloo 2",sans-serif;margin:2px 0 4px}
+.big.good{color:#2f9e44}
+.big.close{color:var(--red)}
+.ptarget{font-size:20px;margin:0 0 14px}
+.ptarget b{font-size:26px}
+.diffwrap{overflow-x:auto;margin:0 0 14px;padding-bottom:4px}
+.diff{display:grid;grid-template-columns:auto repeat(var(--n,8),minmax(0,auto));gap:8px 6px;align-items:center;justify-content:start;--fs:clamp(26px,calc(46vw / var(--n,8)),68px)}
+.diff .rl{font:700 18px Andika,sans-serif;padding-right:8px;white-space:nowrap}
+.cell{font:700 var(--fs)/1 Andika,sans-serif;min-width:.75em;height:1.35em;display:grid;place-items:center;border-radius:12px;padding:0 .12em;color:#1d2b53}
+.cell.ok{background:#b2f2bb}
+.cell.bad{background:#ff8787}
+.cell.fix{background:#74c0fc}
+.cell.miss{background:#ffd43b;outline:3px solid #f08c00}
+.cell.gap{border:3px dashed color-mix(in srgb,var(--ink) 45%,transparent);background:transparent}
+.cell.extra{background:#ff8787;text-decoration:line-through;text-decoration-thickness:4px}
+.cell.none{background:transparent}
+.legend{list-style:none;padding:0;margin:0 0 18px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:16px}
+.legend li{display:flex;align-items:center;gap:6px}
+.k{width:20px;height:20px;border-radius:6px;display:inline-block;flex:none}
+.k.ok{background:#b2f2bb}.k.fix{background:#74c0fc}.k.bad{background:#ff8787}.k.miss{background:#ffd43b;outline:2px solid #f08c00}.k.extra{background:#ff8787;background-image:linear-gradient(transparent 45%,#1d2b53 45%,#1d2b53 58%,transparent 58%)}
 .mine h2{font:800 24px "Baloo 2",sans-serif;margin:0 0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
 .chip{font:700 20px Andika,sans-serif;padding:8px 18px;border-radius:99px;border:0;background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 25%,transparent);min-height:48px}
@@ -84,15 +108,20 @@ h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spac
 .grown select{font:16px Andika,sans-serif;padding:10px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);width:100%;max-width:420px}
 .grown p{margin:10px 0 4px}
 @media(prefers-reduced-motion:reduce){.mic.on,.dots i{animation:none}.tile{transition:none}}
-@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.ask{flex-direction:row;flex-wrap:wrap;justify-content:center}.mic{width:130px;height:130px}.mic svg{width:60px;height:60px}}
+@media(max-width:820px){.pask{justify-content:space-around}.grid{grid-template-columns:minmax(0,1fr)}.ask{flex-direction:row;flex-wrap:wrap;justify-content:center}.mic{width:130px;height:130px}.mic svg{width:60px;height:60px}}
 @media(max-width:520px){.card{padding:20px 16px 20px 46px}.card::before{left:32px}.holes{left:7px}.holes i{width:14px;height:14px}.btn{font-size:19px;padding:8px 16px}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Word Helper</h1>
-  <p class="sub">Tap the red button and say a word. I'll say it, spell it and tell you what it means.</p>
+  <p class="sub" id="sub">Tap the red button and say a word. I'll say it, spell it and tell you what it means.</p>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabLook" aria-selected="true">Look up a word</button>
+    <button class="tab" role="tab" id="tabPractice" aria-selected="false">Check my spelling</button>
+  </div>
 
+  <div id="lookView">
   <div class="grid">
     <section class="ask">
       <button class="mic" id="mic" aria-label="Press and say a word">
@@ -130,6 +159,40 @@ h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spac
         <p>Voices marked ★ sound the most natural. To get more, on the iPad go to Settings › Accessibility › Spoken Content › Voices › English, and download an "Enhanced" or "Premium" voice (for example Ava, Zoe or Isha). Then reload this page.</p>
       </details>
     </section>
+  </div>
+  </div>
+
+  <div id="practiceView" hidden>
+  <div class="grid">
+    <section class="ask">
+      <button class="mic" id="pMic" aria-label="Say the word, then spell it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg></button>
+      <p class="miclabel" id="pMicLabel">Say the word, then spell it</p>
+      <p class="heard" id="pHeard" hidden></p>
+      <p class="hint" id="pHint">Like this: “elephant… E, L, E, F, A, N, T”</p>
+    </section>
+
+    <section>
+      <article class="card" aria-live="polite">
+        <div class="holes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div id="pTop"></div>
+        <div class="diffwrap"><div class="diff" id="pDiff"></div></div>
+        <ul class="legend" id="pLegend">
+          <li><i class="k ok"></i>right letter</li>
+          <li><i class="k bad"></i>wrong letter</li>
+          <li><i class="k fix"></i>what it should be</li>
+          <li><i class="k miss"></i>letter you missed</li>
+          <li><i class="k extra"></i>extra letter</li>
+        </ul>
+        <div class="btns">
+          <button class="btn" id="pSay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Hear the right spelling</button>
+        </div>
+      </article>
+      <div class="mine">
+        <h2>Words I checked</h2>
+        <div class="chips" id="pChips"></div>
+      </div>
+    </section>
+  </div>
   </div>
 </div>
 
@@ -501,6 +564,160 @@ $("say").onclick = () => { unlock(); spelling = false; cur && say(cur.word); };
 $("spell").onclick = () => { unlock(); if (spelling) { spelling = false; stopSpeaking(); } else spellOut(); };
 $("saymean").onclick = () => { unlock(); spelling = false; if (cur && cur.meaning) say(cur.word + ". " + cur.meaning + " " + (cur.example || ""), 0.9); };
 $("clear").onclick = () => { mine = []; saveMine(); renderChips(); };
+
+/* ===================== Check my spelling ===================== */
+const LOOK_SUB = $("sub").textContent;
+const CHECK_SUB = "Tap the red button, say the word, then spell it out. I'll show you the right spelling and what was different.";
+function showTab(which) {
+  const p = which === "practice";
+  $("lookView").hidden = p; $("practiceView").hidden = !p;
+  $("tabLook").setAttribute("aria-selected", String(!p));
+  $("tabPractice").setAttribute("aria-selected", String(p));
+  $("sub").textContent = p ? CHECK_SUB : LOOK_SUB;
+  try { localStorage.setItem("wh-tab", which); } catch (e) {}
+}
+$("tabLook").onclick = () => { unlock(); showTab("look"); };
+$("tabPractice").onclick = () => { unlock(); showTab("practice"); };
+
+/* line the two spellings up letter by letter (edit distance), so differences sit in the same column */
+function align(a, b) {
+  const n = a.length, m = b.length, D = [];
+  /* swapping a vowel for a vowel (or consonant for consonant) is the likelier mistake, so it costs less */
+  const V = c => /[aeiouy]/.test(c);
+  const sub = (x, y) => x === y ? 0 : V(x) === V(y) ? 10 : 14;
+  for (let i = 0; i <= n; i++) { D[i] = [i * 10]; for (let j = 1; j <= m; j++) D[i][j] = i ? 0 : j * 10; }
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++)
+    D[i][j] = Math.min(D[i-1][j-1] + sub(a[i-1], b[j-1]), D[i-1][j] + 10, D[i][j-1] + 10);
+  const ops = []; let i = n, j = m;
+  while (i > 0 || j > 0) {
+    if (i && j && a[i-1] === b[j-1] && D[i][j] === D[i-1][j-1]) { ops.push({ t: "ok", a: a[i-1], b: b[j-1] }); i--; j--; }
+    else if (j && D[i][j] === D[i][j-1] + 10) { ops.push({ t: "miss", a: "", b: b[j-1] }); j--; }
+    else if (i && j && D[i][j] === D[i-1][j-1] + sub(a[i-1], b[j-1])) { ops.push({ t: "bad", a: a[i-1], b: b[j-1] }); i--; j--; }
+    else { ops.push({ t: "extra", a: a[i-1], b: "" }); i--; }
+  }
+  return ops.reverse();
+}
+function cell(cls, ch) { const c = document.createElement("span"); c.className = "cell " + cls; c.textContent = ch || ""; return c; }
+function lettersSpoken(w) { return w.toUpperCase().split("").join(", "); }
+let pTarget = "", pTry = "", pLast = null, pChecked = [];
+try { pChecked = JSON.parse(localStorage.getItem("wh-checked") || "[]"); } catch (e) {}
+function renderChecked() {
+  const c = $("pChips"); c.innerHTML = "";
+  if (!pChecked.length) { c.textContent = "Words you check will show here. Green ones you got right."; return; }
+  pChecked.forEach(x => {
+    const b = document.createElement("button"); b.className = "chip"; b.textContent = (x.ok ? "✓ " : "") + x.word;
+    if (x.ok) b.style.color = "#2f9e44";
+    b.onclick = () => { unlock(); showCompare(x.word, x.tried, true); };
+    c.append(b);
+  });
+}
+function showCompare(target, tried, quiet) {
+  target = target.toLowerCase(); tried = tried.toLowerCase();
+  pLast = { word: target, tried };
+  const ok = target === tried;
+  const top = $("pTop"); top.innerHTML = "";
+  const big = document.createElement("p"); big.className = "big " + (ok ? "good" : "close");
+  big.textContent = ok ? "Well done! That's right!" : "Almost! Look at the colours.";
+  const t = document.createElement("p"); t.className = "ptarget";
+  t.append("The word: "); const b = document.createElement("b"); b.textContent = target; t.append(b);
+  top.append(big, t);
+  const ops = align(tried, target);
+  const d = $("pDiff"); d.innerHTML = ""; d.style.setProperty("--n", Math.max(ops.length, 4));
+  const r1 = document.createElement("span"); r1.className = "rl"; r1.textContent = "You said";
+  d.append(r1);
+  ops.forEach(o => d.append(o.t === "ok" ? cell("ok", o.a) : o.t === "bad" ? cell("bad", o.a) : o.t === "miss" ? cell("gap", "") : cell("extra", o.a)));
+  const r2 = document.createElement("span"); r2.className = "rl"; r2.textContent = "Right way";
+  d.append(r2);
+  ops.forEach(o => d.append(o.t === "ok" ? cell("ok", o.b) : o.t === "bad" ? cell("fix", o.b) : o.t === "miss" ? cell("miss", o.b) : cell("none", "")));
+  $("pLegend").hidden = ok;
+  if (!quiet) {
+    pChecked = [{ word: target, tried, ok }, ...pChecked.filter(x => x.word !== target)].slice(0, 30);
+    try { localStorage.setItem("wh-checked", JSON.stringify(pChecked)); } catch (e) {}
+    renderChecked();
+    say((ok ? "Well done! " : "Almost! ") + target + " is spelled. " + lettersSpoken(target) + ". " + target + ".", 0.85);
+  }
+}
+$("pSay").onclick = () => { unlock(); if (pLast) say(pLast.word + " is spelled. " + lettersSpoken(pLast.word) + ". " + pLast.word + ".", 0.8); };
+
+/* split what he said into the word and the letters he spelled */
+const FILLER = /^(the|word|is|it|it's|its|spelled|spelt|spell|spelling|and|then|um|uh|so|i|think|my|a)$/;
+function parseCheck(t) {
+  const toks = String(t).toLowerCase().replace(/[-–.,!?"]/g, " ").split(/\s+/).filter(Boolean);
+  let best = null;
+  for (let s = 0; s < toks.length; s++) {
+    let letters = "", singles = 0, k = s;
+    while (k < toks.length) {
+      const tk = toks[k];
+      if (tk === "double" && k + 1 < toks.length) {
+        const nx = toks[k + 1];
+        if (nx === "u" || nx === "you") { letters += "w"; k += 2; continue; }
+        if (LETTERS[nx]) { letters += LETTERS[nx] + LETTERS[nx]; singles++; k += 2; continue; }
+        break;
+      }
+      if (!LETTERS[tk]) break;
+      letters += LETTERS[tk]; if (tk.length === 1) singles++; k++;
+    }
+    let st = s;
+    /* a spoken word that happens to be a letter name ("tea T E A") belongs to the word, not the letters */
+    if (k - s >= 3 && toks[s].length > 1 && !best && toks.slice(0, s).every(x => FILLER.test(x))) { const first = LETTERS[toks[s]]; if (first && toks.slice(s + 1, k).every(x => x.length === 1)) { letters = letters.slice(first.length); st = s + 1; } }
+    const used = k - st;
+    if (letters.length >= 2 && used >= 2 && singles * 2 >= used && (!best || letters.length > best.letters.length)) best = { letters, start: st, end: k };
+  }
+  const words = toks.filter(x => !FILLER.test(x) && /^[a-z']+$/.test(x));
+  if (best) {
+    const before = toks.slice(0, best.start).filter(x => !FILLER.test(x));
+    const after = toks.slice(best.end).filter(x => !FILLER.test(x));
+    const word = (before.length ? before[before.length - 1] : after[0] || "").replace(/[^a-z]/g, "");
+    return { word, letters: best.letters };
+  }
+  /* letters sometimes come back already joined: "elephant elefant" */
+  if (words.length >= 2) return { word: words[0], letters: words.slice(1).join("") };
+  return { word: words[0] || "", letters: "" };
+}
+
+let pRec = null;
+function pSetMic(on, label) { $("pMic").classList.toggle("on", on); $("pMicLabel").textContent = label; }
+function pReset() { pTarget = ""; pTry = ""; pSetMic(false, "Say the word, then spell it"); $("pHint").textContent = "Like this: “elephant… E, L, E, F, A, N, T”"; }
+$("pMic").onclick = () => {
+  unlock(); stopSpeaking();
+  if (!SR) { $("pHint").textContent = "This browser can't listen. On iPad, open this page in Safari."; return; }
+  if (pRec) { try { pRec.stop(); } catch (e) {} return; }
+  if (rec) { try { rec.stop(); } catch (e) {} }
+  let got = "", err = "";
+  const h = $("pHeard"); h.hidden = true;
+  try {
+    pRec = new SR();
+    pRec.lang = "en-IN"; pRec.interimResults = true; pRec.continuous = true; pRec.maxAlternatives = 1;
+    let quiet = 0;
+    pRec.onstart = () => { pSetMic(true, "I'm listening… tap when done"); $("pHint").textContent = pTarget ? "Now spell “" + pTarget + "” letter by letter." : pTry ? "Now say the word." : "Say the word, then spell it."; };
+    pRec.onresult = e => {
+      got = [...e.results].map(x => x[0].transcript).join(" ");
+      h.textContent = got; h.hidden = !got;
+      clearTimeout(quiet); quiet = setTimeout(() => { try { pRec && pRec.stop(); } catch (er) {} }, 2600);
+    };
+    pRec.onerror = e => { err = e.error || "error"; };
+    pRec.onend = () => {
+      pRec = null; pSetMic(false, "Say the word, then spell it");
+      if (!got.trim()) {
+        $("pHint").textContent = err === "not-allowed" || err === "service-not-allowed" ? "Please allow the microphone. On iPad: Settings › Safari › Microphone, and turn on Siri & Dictation." : "I didn't hear anything. Tap and try again!";
+        return;
+      }
+      const r = parseCheck(got);
+      if (pTarget && !r.letters && r.word) r.letters = r.word, r.word = "";
+      const word = r.word || pTarget, letters = r.letters || pTry;
+      if (word && letters) { showCompare(word, letters); pReset(); return; }
+      if (word) { pTarget = word; pTry = ""; pSetMic(false, "Now spell it"); $("pHint").textContent = "I heard “" + word + "”. Tap again and spell it: letter by letter."; say("Now spell " + word); return; }
+      if (letters) { pTry = letters; pSetMic(false, "Now say the word"); $("pHint").textContent = "I heard " + letters.toUpperCase().split("").join("-") + ". Tap again and say the word."; return; }
+      $("pHint").textContent = "I didn't catch that. Tap and try again!";
+    };
+    pRec.start();
+  } catch (e) { pRec = null; $("pHint").textContent = "The microphone didn't start. Tap to try again."; }
+};
+
+showCompare("elephant", "elefant", true);
+{ const f = $("pTop").firstChild; f.className = "plab"; f.textContent = "Example: someone spelled “elephant” as E-L-E-F-A-N-T."; }
+renderChecked();
+try { if (localStorage.getItem("wh-tab") === "practice") showTab("practice"); } catch (e) {}
 
 cur = SAMPLE;
 showWord(SAMPLE.word); showSounds(SAMPLE); showMeaning(SAMPLE);
