@@ -14,6 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
+[hidden]{display:none!important}
 /* VOICE children: bright, friendly, very large and simple
    IDEA a page torn from a school diary with handwriting lines, plus a giant microphone button
    PICTURE the word written huge on lined paper, letters as tiles that light up as they are spelled aloud
@@ -96,7 +97,7 @@ h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spac
 .legend{list-style:none;padding:0;margin:0 0 18px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:16px}
 .legend li{display:flex;align-items:center;gap:6px}
 .k{width:20px;height:20px;border-radius:6px;display:inline-block;flex:none}
-.k.ok{background:#b2f2bb}.k.fix{background:#74c0fc}.k.bad{background:#ff8787}.k.miss{background:#ffd43b;outline:2px solid #f08c00}.k.extra{background:#ff8787;background-image:linear-gradient(transparent 45%,#1d2b53 45%,#1d2b53 58%,transparent 58%)}
+.k.ok{background:#b2f2bb}.k.fix{background:#74c0fc;width:20px;max-width:20px}.k.bad{background:#ff8787}.k.miss{background:#ffd43b;outline:2px solid #f08c00}.k.extra{background:#ff8787;background-image:linear-gradient(transparent 45%,#1d2b53 45%,#1d2b53 58%,transparent 58%)}
 .mine h2{font:800 24px "Baloo 2",sans-serif;margin:0 0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
 .chip{font:700 20px Andika,sans-serif;padding:8px 18px;border-radius:99px;border:0;background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 25%,transparent);min-height:48px}
@@ -166,9 +167,9 @@ h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spac
   <div class="grid">
     <section class="ask">
       <button class="mic" id="pMic" aria-label="Say the word, then spell it"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg></button>
-      <p class="miclabel" id="pMicLabel">Say the word, then spell it</p>
+      <p class="miclabel" id="pMicLabel">Say the word</p>
       <p class="heard" id="pHeard" hidden></p>
-      <p class="hint" id="pHint">Like this: “elephant… E, L, E, F, A, N, T”</p>
+      <p class="hint" id="pHint">Tap and say the word you want to spell.</p>
     </section>
 
     <section>
@@ -185,6 +186,7 @@ h1{font:800 clamp(34px,5vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spac
         </ul>
         <div class="btns">
           <button class="btn" id="pSay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>Hear the right spelling</button>
+          <button class="btn" id="pNew" hidden>Start again with a new word</button>
         </div>
       </article>
       <div class="mine">
@@ -567,7 +569,7 @@ $("clear").onclick = () => { mine = []; saveMine(); renderChips(); };
 
 /* ===================== Check my spelling ===================== */
 const LOOK_SUB = $("sub").textContent;
-const CHECK_SUB = "Tap the red button, say the word, then spell it out. I'll show you the right spelling and what was different.";
+const CHECK_SUB = "Tap the red button and say a word. Then tap again and spell it. I'll show you the right spelling and what was different.";
 function showTab(which) {
   const p = which === "practice";
   $("lookView").hidden = p; $("practiceView").hidden = !p;
@@ -675,44 +677,101 @@ function parseCheck(t) {
   return { word: words[0] || "", letters: "" };
 }
 
-let pRec = null;
+let pRec = null, pStep = 1;
+const PSPK = $("pSay").innerHTML.replace(/Hear the right spelling$/, "");
 function pSetMic(on, label) { $("pMic").classList.toggle("on", on); $("pMicLabel").textContent = label; }
-function pReset() { pTarget = ""; pTry = ""; pSetMic(false, "Say the word, then spell it"); $("pHint").textContent = "Like this: “elephant… E, L, E, F, A, N, T”"; }
+function pSayBtn(label) { $("pSay").innerHTML = PSPK + label; }
+/* step 1: say the word */
+function pToStep1() {
+  pStep = 1; pTarget = "";
+  pSetMic(false, "Say the word");
+  $("pHint").textContent = "Tap and say the word you want to spell.";
+  $("pNew").hidden = true;
+}
+/* step 2: the word is known but its spelling stays hidden until he has spelled it */
+function pToStep2(word) {
+  pStep = 2; pTarget = word;
+  pSetMic(false, "Now spell it");
+  $("pHint").textContent = "Tap and say the letters one by one, like “C, A, T”.";
+  const top = $("pTop"); top.innerHTML = "";
+  const big = document.createElement("p"); big.className = "big"; big.textContent = "Now spell it!";
+  const t = document.createElement("p"); t.className = "ptarget";
+  t.textContent = "Tap the red button and say the letters one by one. Tap “Hear the word again” if you forget the word.";
+  top.append(big, t);
+  $("pDiff").innerHTML = ""; $("pLegend").hidden = true;
+  $("pChips").parentElement.hidden = true;
+  pSayBtn("Hear the word again");
+  $("pNew").hidden = false;
+  say(word + ". Now spell " + word + ".", 0.85);
+}
+function pFinish(tried) {
+  showCompare(pTarget, tried);
+  $("pChips").parentElement.hidden = false;
+  pSayBtn("Hear the right spelling");
+  pToStep1();
+  $("pNew").hidden = true;
+  $("pHint").textContent = "Tap and say your next word.";
+}
+$("pSay").onclick = () => {
+  unlock();
+  if (pStep === 2 && pTarget) say(pTarget + ".", 0.8);
+  else if (pLast) say(pLast.word + " is spelled. " + lettersSpoken(pLast.word) + ". " + pLast.word + ".", 0.8);
+};
+$("pNew").onclick = () => {
+  unlock(); stopSpeaking();
+  $("pChips").parentElement.hidden = false;
+  if (pLast) showCompare(pLast.word, pLast.tried, true); else { $("pTop").innerHTML = ""; $("pDiff").innerHTML = ""; }
+  pSayBtn("Hear the right spelling");
+  pToStep1();
+};
+
 $("pMic").onclick = () => {
   unlock(); stopSpeaking();
   if (!SR) { $("pHint").textContent = "This browser can't listen. On iPad, open this page in Safari."; return; }
   if (pRec) { try { pRec.stop(); } catch (e) {} return; }
   if (rec) { try { rec.stop(); } catch (e) {} }
   let got = "", err = "";
-  const h = $("pHeard"); h.hidden = true;
+  const step = pStep;
+  $("pHeard").hidden = true;
   try {
     pRec = new SR();
-    pRec.lang = "en-IN"; pRec.interimResults = true; pRec.continuous = true; pRec.maxAlternatives = 1;
+    pRec.lang = "en-IN"; pRec.interimResults = true; pRec.continuous = step === 2; pRec.maxAlternatives = 1;
     let quiet = 0;
-    pRec.onstart = () => { pSetMic(true, "I'm listening… tap when done"); $("pHint").textContent = pTarget ? "Now spell “" + pTarget + "” letter by letter." : pTry ? "Now say the word." : "Say the word, then spell it."; };
+    pRec.onstart = () => {
+      pSetMic(true, "I'm listening… tap when done");
+      $("pHint").textContent = step === 1 ? "Say the word." : "Say the letters one by one.";
+    };
     pRec.onresult = e => {
       got = [...e.results].map(x => x[0].transcript).join(" ");
-      h.textContent = got; h.hidden = !got;
-      clearTimeout(quiet); quiet = setTimeout(() => { try { pRec && pRec.stop(); } catch (er) {} }, 2600);
+      /* nothing he says is shown while listening: the iPad may write the word out correctly and give the answer away */
+      clearTimeout(quiet); quiet = setTimeout(() => { try { pRec && pRec.stop(); } catch (er) {} }, step === 1 ? 1500 : 2800);
     };
     pRec.onerror = e => { err = e.error || "error"; };
     pRec.onend = () => {
-      pRec = null; pSetMic(false, "Say the word, then spell it");
+      pRec = null; clearTimeout(quiet);
+      pSetMic(false, pStep === 1 ? "Say the word" : "Now spell it");
       if (!got.trim()) {
         $("pHint").textContent = err === "not-allowed" || err === "service-not-allowed" ? "Please allow the microphone. On iPad: Settings › Safari › Microphone, and turn on Siri & Dictation." : "I didn't hear anything. Tap and try again!";
         return;
       }
+      if (step === 1) {
+        const u = understand(got);
+        if (u.spelled) { $("pHint").textContent = "First say the whole word, then tap again to spell it."; say("First, say the whole word."); return; }
+        const word = u.word.replace(/[^a-z ]/g, "").trim();
+        if (!word) { $("pHint").textContent = "I didn't catch the word. Tap and try again!"; return; }
+        pToStep2(word);
+        return;
+      }
       const r = parseCheck(got);
-      if (pTarget && !r.letters && r.word) r.letters = r.word, r.word = "";
-      const word = r.word || pTarget, letters = r.letters || pTry;
-      if (word && letters) { showCompare(word, letters); pReset(); return; }
-      if (word) { pTarget = word; pTry = ""; pSetMic(false, "Now spell it"); $("pHint").textContent = "I heard “" + word + "”. Tap again and spell it: letter by letter."; say("Now spell " + word); return; }
-      if (letters) { pTry = letters; pSetMic(false, "Now say the word"); $("pHint").textContent = "I heard " + letters.toUpperCase().split("").join("-") + ". Tap again and say the word."; return; }
-      $("pHint").textContent = "I didn't catch that. Tap and try again!";
+      let tried = r.letters;
+      if (!tried) tried = got.toLowerCase().replace(/[^a-z]/g, "");
+      if (!tried) { $("pHint").textContent = "I didn't catch the letters. Tap and spell it again!"; return; }
+      pFinish(tried);
     };
     pRec.start();
   } catch (e) { pRec = null; $("pHint").textContent = "The microphone didn't start. Tap to try again."; }
 };
+pToStep1();
 
 showCompare("elephant", "elefant", true);
 { const f = $("pTop").firstChild; f.className = "plab"; f.textContent = "Example: someone spelled “elephant” as E-L-E-F-A-N-T."; }
