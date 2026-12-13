@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Tap for a bird</title>
+<meta name="claude:search" content="A toddler toy: tap anywhere on the screen and a new colourful cartoon bird pops up, chirps, and its name is spoken aloud. Twenty-one real species such as peacock, parrot, kingfisher, owl, flamingo and penguin, drawn big and bright on a soft coloured sky. A baby flashcard game or tap-to-reveal picture book for little children.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joyful, huge, simple — a board book for a one-year-old.
+   IDEA: a picture book page that turns with every tap.
+   PICTURE: one big friendly bird standing on a grassy hill, filling the screen.
+   COLOUR and TYPE: each bird brings its own sky tint; Fredoka, round and large.
+   LAYOUT: bird centred, name underneath, nothing else to distract. */
+:root{color-scheme:light dark;--h:200;--bg:light-dark(hsl(var(--h) 85% 90%),hsl(var(--h) 35% 16%));--ink:light-dark(#1d2433,#f4f6fb);--hill:light-dark(#8bc34a,#4b7a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Fredoka,"Comic Sans MS",system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:background .5s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 12px max(24px,env(safe-area-inset-bottom));cursor:pointer}
+#bird{width:min(94vw,78vh,720px);aspect-ratio:520/420;display:block}
+#bird.pop{animation:pop .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.3) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+#name{font-weight:700;font-size:clamp(40px,10vw,84px);line-height:1.05;text-align:center;margin-top:4px;text-wrap:balance}
+#hint{font-size:20px;opacity:.7;margin-top:10px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+#snd{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;width:48px;height:48px;border-radius:50%;border:0;background:light-dark(#ffffffb0,#00000055);color:var(--ink);font:700 22px Fredoka,sans-serif;cursor:pointer}
+#snd:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+</style>
+<div id="stage" role="button" aria-label="Tap for a new bird">
+  <svg id="bird" viewBox="-60 -10 520 420" aria-hidden="true"></svg>
+  <div id="name">Tap!</div>
+  <div id="hint">Tap anywhere for a bird</div>
+</div>
+<button id="snd" aria-label="Sound on" title="Sound">♪</button>
+
+<script>
+{
+const B=[
+ {n:'Peacock',h:140,body:'#1565c0',belly:'#1e88e5',wing:'#2e7d32',head:'#1565c0',beak:'#6d4c41',bk:'small',tail:'fan',crest:'peacock'},
+ {n:'Parrot',h:50,body:'#43a047',belly:'#9ccc65',wing:'#2e7d32',head:'#4caf50',beak:'#d32f2f',bk:'hook',tail:'long',tailC:'#2e7d32',ring:'#222'},
+ {n:'Kingfisher',h:190,body:'#0288d1',belly:'#ef6c00',wing:'#01579b',head:'#0277bd',beak:'#263238',bk:'long',cheek:'#fff'},
+ {n:'Sparrow',h:30,body:'#8d6e63',belly:'#e0d4cf',wing:'#6d4c41',head:'#a1887f',beak:'#424242',bk:'small',cheek:'#f5f5f5'},
+ {n:'Myna',h:45,body:'#6d4c41',belly:'#8d6e63',wing:'#4e342e',head:'#212121',beak:'#fbc02d',bk:'small',eyeRing:'#fbc02d'},
+ {n:'Hoopoe',h:35,body:'#e8a35c',belly:'#f3c48f',wing:'#222',head:'#e8a35c',beak:'#424242',bk:'long',crest:'big',crestC:'#e8823c',stripes:1},
+ {n:'Owl',h:260,body:'#8d6e63',belly:'#e0d4cf',wing:'#6d4c41',head:'#8d6e63',beak:'#ffb300',owl:1},
+ {n:'Duck',h:195,body:'#bcaaa4',belly:'#a1887f',wing:'#8d6e63',head:'#2e7d32',beak:'#fbc02d',bk:'flat',ring:'#fff',feet:'#ff9800'},
+ {n:'Flamingo',h:330,body:'#f48fb1',belly:'#f8bbd0',wing:'#ec407a',head:'#f48fb1',beak:'#222',bk:'hook',legs:'long',feet:'#f06292'},
+ {n:'Penguin',h:205,body:'#263238',belly:'#fafafa',wing:'#263238',head:'#263238',beak:'#ff9800',bk:'small',tail:'none',feet:'#ff9800',cheek:'#ffca28'},
+ {n:'Toucan',h:120,body:'#212121',belly:'#212121',wing:'#111',head:'#212121',beak:'#ff9800',bk:'big',cheek:'#fff176'},
+ {n:'Robin',h:15,body:'#6d4c41',belly:'#ef5350',wing:'#5d4037',head:'#6d4c41',beak:'#ffb300',bk:'small'},
+ {n:'Blue Jay',h:215,body:'#42a5f5',belly:'#eceff1',wing:'#1e88e5',head:'#42a5f5',beak:'#222',bk:'small',crest:'small',crestC:'#1e88e5',ring:'#222'},
+ {n:'Cardinal',h:0,body:'#e53935',belly:'#ef5350',wing:'#c62828',head:'#e53935',beak:'#ff8f00',bk:'small',crest:'small',crestC:'#e53935',mask:'#222'},
+ {n:'Crow',h:230,body:'#37474f',belly:'#455a64',wing:'#263238',head:'#37474f',beak:'#212121',bk:'long'},
+ {n:'Pigeon',h:250,body:'#90a4ae',belly:'#b0bec5',wing:'#607d8b',head:'#78909c',beak:'#455a64',bk:'small',ring:'#4db6ac'},
+ {n:'Indian Roller',h:180,body:'#26a69a',belly:'#bc8f6f',wing:'#1565c0',head:'#00897b',beak:'#222',bk:'small'},
+ {n:'Sunbird',h:280,body:'#4a148c',belly:'#6a1b9a',wing:'#311b92',head:'#4a148c',beak:'#222',bk:'curve'},
+ {n:'Hornbill',h:90,body:'#424242',belly:'#fafafa',wing:'#303030',head:'#424242',beak:'#fdd835',bk:'big',casque:1,tail:'long',tailC:'#303030'},
+ {n:'Bulbul',h:20,body:'#795548',belly:'#fafafa',wing:'#5d4037',head:'#212121',beak:'#222',bk:'small',crest:'small',crestC:'#212121',cheek:'#e53935'},
+ {n:'Canary',h:55,body:'#fdd835',belly:'#fff176',wing:'#fbc02d',head:'#fdd835',beak:'#ff8f00',bk:'small'}
+];
+const BEAKS={
+ small:'M334,118 L376,134 L334,150 Z',
+ long:'M330,118 L418,135 L330,148 Z',
+ hook:'M330,110 Q384,108 378,156 Q366,142 332,148 Z',
+ big:'M322,100 Q426,96 438,150 Q386,174 322,160 Z',
+ flat:'M330,126 Q394,118 398,142 Q372,154 330,150 Z'
+};
+const svg=document.getElementById('bird'),nameEl=document.getElementById('name'),hint=document.getElementById('hint'),snd=document.getElementById('snd');
+
+function tail(b){
+  const c=b.tailC||b.wing;
+  if(b.tail==='none')return'';
+  if(b.tail==='long')return`<path d="M100,195 L-40,265 L-28,288 L104,232 Z" fill="${c}"/>`;
+  if(b.tail==='fan'){let s='';for(let i=-6;i<=6;i++){const a=(180+i*14)*Math.PI/180,x=110+Math.cos(a)*175,y=175+Math.sin(a)*175*.95;
+    s+=`<line x1="110" y1="200" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2e7d32" stroke-width="16" stroke-linecap="round"/>`;}
+    for(let i=-6;i<=6;i++){const a=(180+i*14)*Math.PI/180,x=110+Math.cos(a)*172,y=175+Math.sin(a)*172*.95;
+    s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="17" fill="#43a047"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="#fbc02d"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="#0d47a1"/>`;}
+    return s;}
+  return`<path d="M96,180 L22,150 L32,238 L100,222 Z" fill="${c}"/>`;
+}
+function crest(b){
+  if(b.crest==='peacock'){let s='';[[268,40],[285,32],[302,40]].forEach(([x,y])=>{s+=`<line x1="285" y1="78" x2="${x}" y2="${y}" stroke="#1565c0" stroke-width="4"/><circle cx="${x}" cy="${y}" r="7" fill="#1e88e5"/>`});return s;}
+  if(b.crest==='big')return`<path d="M240,96 Q214,30 250,42 Q252,8 282,30 Q296,0 316,34 Q342,20 330,90 Z" fill="${b.crestC}"/><path d="M243,52 Q248,40 252,44 M280,24 Q284,16 288,24 M313,30 Q318,22 322,30" stroke="#222" stroke-width="9" stroke-linecap="round" fill="none"/>`;
+  if(b.crest==='small')return`<path d="M248,96 Q240,40 270,62 Q278,30 302,64 Q318,58 316,90 Z" fill="${b.crestC}"/>`;
+  return'';
+}
+function legs(b){
+  const c=b.feet||'#795548';
+  if(b.legs==='long')return`<path d="M180,270 L176,372 M220,270 L226,372" stroke="${c}" stroke-width="9" stroke-linecap="round"/><path d="M160,374 L194,374 M210,374 L244,374" stroke="${c}" stroke-width="9" stroke-linecap="round"/>`;
+  return`<path d="M180,270 L176,334 M220,270 L224,334" stroke="${c}" stroke-width="9" stroke-linecap="round"/><path d="M158,338 L196,338 M206,338 L244,338" stroke="${c}" stroke-width="10" stroke-linecap="round"/>`;
+}
+function draw(b){
+  let s=`<ellipse cx="200" cy="${b.legs==='long'?392:356}" rx="230" ry="40" fill="var(--hill)"/>`;
+  s+=tail(b)+legs(b);
+  s+=`<ellipse cx="190" cy="205" rx="118" ry="86" fill="${b.body}"/>`;
+  s+=`<ellipse cx="218" cy="236" rx="82" ry="50" fill="${b.belly}"/>`;
+  s+=`<path d="M112,186 Q196,128 272,178 Q236,262 126,242 Z" fill="${b.wing}"/>`;
+  if(b.stripes)s+=`<path d="M140,200 L230,190 M138,220 L240,212 M150,238 L236,232" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`;
+  s+=crest(b);
+  const hr=b.owl?76:58;
+  s+=`<circle cx="${b.owl?270:285}" cy="${b.owl?126:130}" r="${hr}" fill="${b.head}"/>`;
+  if(b.ring)s+=`<path d="M236,172 Q285,200 334,160" stroke="${b.ring}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+  if(b.owl){
+    s+=`<path d="M210,70 L222,30 L244,62 Z M296,62 L318,30 L330,70 Z" fill="${b.head}"/>`;
+    [[240,118],[300,118]].forEach(([x,y])=>{s+=`<circle cx="${x}" cy="${y}" r="27" fill="#fff8e1"/><circle cx="${x}" cy="${y}" r="19" fill="#ffc107"/><circle cx="${x}" cy="${y}" r="11" fill="#111"/><circle cx="${x+4}" cy="${y-5}" r="4" fill="#fff"/>`});
+    s+=`<path d="M260,140 L280,140 L270,166 Z" fill="${b.beak}"/>`;
+  }else{
+    if(b.cheek)s+=`<circle cx="${b.n==='Bulbul'?308:296}" cy="${b.n==='Bulbul'?140:154}" r="${b.n==='Bulbul'?11:20}" fill="${b.cheek}"/>`;
+    if(b.mask)s+=`<circle cx="322" cy="134" r="24" fill="${b.mask}"/>`;
+    if(b.bk==='curve')s+=`<path d="M334,130 Q384,126 410,170" stroke="${b.beak}" stroke-width="9" fill="none" stroke-linecap="round"/>`;
+    else s+=`<path d="${BEAKS[b.bk]}" fill="${b.beak}"/>`;
+    if(b.casque)s+=`<path d="M318,96 Q372,72 404,104 Q368,100 322,106 Z" fill="#f9a825"/>`;
+    if(b.eyeRing)s+=`<circle cx="300" cy="116" r="17" fill="${b.eyeRing}"/>`;
+    s+=`<circle cx="300" cy="116" r="13" fill="#fff"/><circle cx="303" cy="116" r="9" fill="#111"/><circle cx="306" cy="112" r="3.5" fill="#fff"/>`;
+  }
+  svg.innerHTML=s;
+}
+
+let deck=[],last=-1;
+function next(){
+  if(!deck.length){deck=B.map((_,i)=>i).sort(()=>Math.random()-.5);if(deck[0]===last)deck.push(deck.shift());}
+  last=deck.shift();return B[last];
+}
+
+let sound=true,ac=null,tts=null;
+try{const saved=localStorage.getItem('birdSound');if(saved==='off')sound=false}catch(e){}
+snd.textContent=sound?'♪':'×';snd.setAttribute('aria-label',sound?'Sound on':'Sound off');
+if(window.claude&&claude.use)claude.use('tts').then(t=>{tts=t}).catch(()=>{});
+
+function chirp(){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t0=ac.currentTime;
+    for(let k=0;k<3;k++){
+      const o=ac.createOscillator(),g=ac.createGain(),t=t0+k*.13,f=2200+Math.random()*900;
+      o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.6,t+.08);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.1);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.11);
+    }
+  }catch(e){}
+}
+function say(word){
+  if(tts){tts.speak(word,{rate:.85,language:'en'}).catch(()=>{});return;}
+  try{const u=new SpeechSynthesisUtterance(word);u.rate=.8;u.pitch=1.3;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}
+}
+
+let lock=0;
+function show(){
+  const now=Date.now();if(now-lock<450)return;lock=now;
+  const b=next();
+  document.documentElement.style.setProperty('--h',b.h);
+  draw(b);
+  svg.classList.remove('pop');void svg.getBoundingClientRect();svg.classList.add('pop');
+  nameEl.textContent=b.n;
+  if(hint)hint.style.display='none';
+  if(sound){chirp();setTimeout(()=>say(b.n),420);}
+}
+document.getElementById('stage').addEventListener('pointerdown',e=>{e.preventDefault();show()});
+document.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();show()}});
+snd.addEventListener('pointerdown',e=>e.stopPropagation());
+snd.addEventListener('click',e=>{
+  e.stopPropagation();sound=!sound;
+  snd.textContent=sound?'♪':'×';snd.setAttribute('aria-label',sound?'Sound on':'Sound off');
+  try{localStorage.setItem('birdSound',sound?'on':'off')}catch(err){}
+});
+
+draw(B[20]);document.documentElement.style.setProperty('--h',B[20].h);
+}
+</script>
+</body>
+</html>

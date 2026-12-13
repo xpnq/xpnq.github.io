@@ -1,0 +1,24 @@
+{
+  "_about": "Everything listed on /play/. Each item is a page copied from a Claude artifact. 'artifact' is the source artifact's slug and 'version' the artifact version last copied, so a sync can tell what is new or changed. Set 'manual': true on an item whose page in the repo was hand-adapted and must not be overwritten from the artifact.",
+  "sections": [
+    { "id": "games", "title": "Games" },
+    { "id": "learning", "title": "Learning" },
+    { "id": "movies", "title": "Movies" }
+  ],
+  "items": [
+    { "title": "T-Rex King", "path": "t-rex-king/", "section": "games", "emoji": "🦖", "blurb": "A side-scrolling dinosaur adventure through seven lands to win back the Sun Stone gems.", "artifact": "1b4d7529-2af1-48f5-97a5-5d9c90e99322", "version": "1797074387-e97d" },
+    { "title": "Space Jet Battle", "path": "space-jet-battle/", "section": "games", "emoji": "🚀", "blurb": "Fly a light blue jet, shoot down the robot jets over 10 levels, then bomb the robot city.", "artifact": "1f8a0066-ae70-44a9-ae15-d86a6218572a", "version": "1796989791-0c9f" },
+    { "title": "Sling Flyers", "path": "sling-flyers/", "section": "games", "emoji": "🎯", "blurb": "A slingshot game: 12 classic levels plus a 10-level Adventure against the gremlin strongholds.", "artifact": "ec6dac33-757c-4ed2-962e-5aa5fb1ae254", "version": "1796729467-4828" },
+    { "title": "Bullseye Range", "path": "bullseye-range/", "section": "games", "emoji": "🏹", "blurb": "Draw the bow, beat the wind and moving targets across eight archery ranges.", "artifact": "9d323de9-dbc2-49aa-89e2-a5c7f8aa8ad8", "version": "1796727544-b51f" },
+    { "title": "Sriram's Car Race", "path": "car-game/", "section": "games", "emoji": "🏎️", "blurb": "A colourful car race.", "artifact": "6e4544da-1e51-4f8b-8eba-952d0309fffe", "version": "1796725235-829b" },
+    { "title": "Tap Tap Friends", "path": "tap-tap-friends/", "section": "games", "emoji": "🐣", "blurb": "A gentle, wordless tapping toy for a one-year-old.", "artifact": "f6feb260-e9cb-4385-b05f-a2d89b707254", "version": "1795686213-fab4" },
+
+    { "title": "Sriram's Sudoku", "path": "sudoku/", "section": "learning", "emoji": "🦉", "blurb": "4×4 and 6×6 Sudoku with an owl teacher, a step-by-step lesson and hints that explain why.", "artifact": "e4718b98-a4f6-4dde-8c40-c55d68de5fc8", "version": "1796814501-ea34" },
+    { "title": "Word Helper", "path": "word-helper/", "section": "learning", "emoji": "✏️", "blurb": "Say a word, see it written big, then spell it back letter by letter.", "artifact": "f262b82f-8660-4025-afce-08aa39da838f", "version": "1796544440-9292", "manual": true },
+    { "title": "Tap for a Bird", "path": "tap-for-a-bird/", "section": "learning", "emoji": "🦜", "blurb": "Tap anywhere and a new bird pops up, chirps and says its name. 21 real species.", "artifact": "d95d4151-0d69-41ca-9f73-32940b2c46c9", "version": "1796892921-c597" },
+    { "title": "Color Strokes", "path": "color-strokes/", "section": "learning", "emoji": "🎨", "blurb": "A calm first finger-painting canvas for a toddler.", "artifact": "ce91aef8-9e40-4915-960c-3e2ce90e342d", "version": "1795686195-bec5" },
+
+    { "title": "Shiva and the Magic Tree", "path": "movies/shiva-and-the-magic-tree/", "section": "movies", "emoji": "🦎", "blurb": "Sriram's animated movie about Shiva the dragon lizard saving the world.", "artifact": "bcdf76ee-f51a-4632-a8ca-966e58f66091", "version": "1796728976-ebe5" },
+    { "title": "Sri Ram's Hiroshima Story", "path": "movies/hiroshima-story/", "section": "movies", "emoji": "🕊️", "blurb": "A two-minute animated story for a six-year-old about Hiroshima and Nagasaki in 1945, ending with paper cranes for peace.", "artifact": "a4e83a1f-d9d3-4d5f-8c7e-9350ec560b22", "version": "1796811513-22a7" }
+  ]
+}

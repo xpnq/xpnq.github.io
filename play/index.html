@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Play — games, learning apps and movies</title>
+  <meta name="description" content="Games, learning apps and little movies made for the kids." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz@0,6..72;1,6..72&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>" />
+  <style>
+    .play-intro { color: var(--muted); margin: 8px 0 0; }
+    .play-jump { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0 0; }
+    .play-jump a { border: 1px solid var(--border); border-radius: 999px; padding: 4px 14px; font-weight: 500; color: var(--fg); }
+    .play-jump a:hover { border-color: var(--accent); text-decoration: none; }
+    .play-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+    .play-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--fg); transition: transform .12s ease, border-color .12s ease; }
+    .play-card:hover { transform: translateY(-2px); border-color: var(--accent); text-decoration: none; }
+    .play-card .emoji { font-size: 40px; line-height: 1; }
+    .play-card h3 { margin: 4px 0 0; font-size: 17px; }
+    .play-card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="nav-brand" href="../index.html">Your Name</a>
+      <div class="nav-links">
+        <a href="../index.html">About</a>
+        <a href="../research.html">Research</a>
+        <a href="../athletics.html">Athletics</a>
+        <a href="./" class="active">Play</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <header class="section">
+      <h1>Play</h1>
+      <p class="play-intro">Games, learning apps and little movies made for the kids. Tap one to open it full screen.</p>
+      <div class="play-jump" id="jump"></div>
+    </header>
+    <div id="sections"><p class="play-intro">Loading…</p></div>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; <span id="year"></span> &middot; Built with plain HTML/CSS, hosted on GitHub Pages.</p>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    fetch('catalog.json', { cache: 'no-cache' })
+      .then(r => r.json())
+      .then(cat => {
+        const out = [], jump = [];
+        for (const s of cat.sections) {
+          const items = cat.items.filter(i => i.section === s.id);
+          if (!items.length) continue;
+          jump.push(`<a href="#${esc(s.id)}">${esc(s.title)}</a>`);
+          out.push(`<section class="section" id="${esc(s.id)}"><h2>${esc(s.title)}</h2><div class="play-grid">` +
+            items.map(i => `<a class="play-card" href="../${esc(i.path)}"><span class="emoji" aria-hidden="true">${esc(i.emoji || '⭐')}</span><h3>${esc(i.title)}</h3><p>${esc(i.blurb || '')}</p></a>`).join('') +
+            `</div></section>`);
+        }
+        document.getElementById('jump').innerHTML = jump.join('');
+        document.getElementById('sections').innerHTML = out.join('');
+      })
+      .catch(() => { document.getElementById('sections').innerHTML = '<p class="play-intro">Couldn’t load the list — try refreshing.</p>'; });
+  </script>
+</body>
+</html>

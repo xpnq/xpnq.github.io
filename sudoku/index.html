@@ -1,0 +1,304 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sriram's Sudoku</title>
+<meta name="claude:search" content="A 4 by 4 and 6 by 6 picture-book Sudoku game for young children, with a friendly owl teacher. A child learns the row, column and box rules in a short guided lesson, then plays puzzles from easy 4 by 4 up to harder 6 by 6, taps numbers into squares, and asks the owl for hints that explain why a number fits. Bright, chunky board with coloured boxes and big buttons, like a kids' puzzle app.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a child's game, cheerful and clear
+   IDEA a chunky wooden-tile puzzle board with a picture-book owl teacher beside it
+   PICTURE the 4x4 or 6x6 board itself, big, with tinted boxes and coloured number tiles
+   COLOUR sunny yellow ground, deep purple ink, four tile colours (red, blue, green, purple), orange highlight
+   TYPE Baloo 2 for title and numbers + Nunito for owl's words
+   LAYOUT laptop: board left, owl + number tray + buttons right; phone: owl bubble, board, tray, buttons */
+:root{color-scheme:light dark;--bg:light-dark(#ffdb5c,#221d45);--ink:light-dark(#2a2155,#f6f2ff);--card:light-dark(#ffffff,#332c63);--cell:#ffffff;--cellink:#2a2155;--line:#2a2155;--hl:#ff7a1a;--soft:light-dark(#fff6cf,#2b2556);--b0:#fff0cc;--b1:#d9f1ff;--b2:#e2f7dc;--b3:#ffe2ee;--d1:#e0334b;--d2:#1f6fdc;--d3:#16994a;--d4:#8b3bd6;--d5:#e06a00;--d6:#0a8a96;--b4:#ece3ff;--b5:#fff3b0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(16px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1180px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;justify-content:space-between}
+h1{font:800 clamp(32px,5vw,48px)/1.05 "Baloo 2",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+.right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tabs{display:flex;background:var(--card);border:3px solid var(--line);border-radius:999px;padding:4px}
+:root[data-theme=dark] .tabs,:root[data-theme=dark] .panel{border-color:#7d70c9}
+.tabs button{font:800 18px "Baloo 2",sans-serif;border:0;background:none;color:var(--ink);padding:6px 18px;border-radius:999px;cursor:pointer;min-height:44px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.stars{font:800 20px "Baloo 2",sans-serif;background:var(--card);border:3px solid var(--line);border-radius:999px;padding:6px 14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.stars svg{width:24px;height:24px}
+main{display:grid;gap:22px;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);grid-template-areas:"board owl" "board tray";align-items:start;margin-top:18px}
+.boardwrap{grid-area:board;display:flex;justify-content:center}
+#board{width:min(100%,520px);aspect-ratio:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--line);padding:10px;border-radius:26px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.box{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:16px}
+.box.b0{background:var(--b0)}.box.b1{background:var(--b1)}.box.b2{background:var(--b2)}.box.b3{background:var(--b3)}.box.b4{background:var(--b4)}.box.b5{background:var(--b5)}
+#board.n6{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:8px;padding:8px}
+#board.n6 .box{grid-template-columns:1fr 1fr 1fr;gap:5px;padding:5px;border-radius:14px}
+#board.n6 .cell{font-size:clamp(26px,6.5vw,44px);border-radius:9px}
+.cell{border:0;border-radius:12px;background:var(--cell);color:var(--cellink);font:800 clamp(40px,10vw,64px)/1 "Baloo 2",sans-serif;cursor:pointer;display:grid;place-items:center;position:relative;transition:transform .12s;box-shadow:inset 0 -5px 0 rgba(42,33,85,.12)}
+.cell.given{background:rgba(255,255,255,.55);box-shadow:none;cursor:default}
+.cell.given span{opacity:.92}
+.cell.d1{color:var(--d1)}.cell.d2{color:var(--d2)}.cell.d3{color:var(--d3)}.cell.d4{color:var(--d4)}.cell.d5{color:var(--d5)}.cell.d6{color:var(--d6)}
+.cell.hl{background:#ffe1c7;box-shadow:0 0 0 4px var(--hl)}
+.cell.sel{box-shadow:0 0 0 5px var(--line),0 0 0 9px #fff;z-index:2}
+.cell.target{animation:pulse 1s ease-in-out infinite}
+.cell.err{background:#ffd3d8;animation:shake .4s}
+.cell.ok{animation:pop .35s}
+@keyframes pulse{50%{transform:scale(.93)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pop{50%{transform:scale(1.12)}}
+.panel{background:var(--card);border:3px solid var(--line);border-radius:24px;padding:16px}
+.owl{grid-area:owl;display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
+.owl svg{width:96px;height:110px}
+.bubble{background:var(--soft);border-radius:18px;padding:12px 16px;font-size:19px;line-height:1.45;position:relative;min-height:96px}
+.bubble::before{content:"";position:absolute;left:-12px;top:28px;border:8px solid transparent;border-right:12px solid var(--soft);border-left:0}
+.bubble p{margin:0 0 6px}
+.chip{display:inline-block;min-width:1.5em;text-align:center;font:800 20px/1.3 "Baloo 2",sans-serif;background:#fff;border-radius:8px;padding:0 4px}
+.c1{color:var(--d1)}.c2{color:var(--d2)}.c3{color:var(--d3)}.c4{color:var(--d4)}.c5{color:var(--d5)}.c6{color:var(--d6)}
+.say{margin-top:6px;font:800 15px Nunito,sans-serif;border:2px solid var(--ink);color:var(--ink);background:none;border-radius:999px;padding:4px 12px;cursor:pointer;min-height:36px}
+.traywrap{grid-area:tray;display:grid;gap:14px}
+.tray{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.num{aspect-ratio:1;border:3px solid var(--line);border-radius:18px;background:#fff;font:800 clamp(34px,5vw,48px)/1 "Baloo 2",sans-serif;cursor:pointer;box-shadow:0 5px 0 var(--line);transition:transform .08s}
+.num:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+.num.n1{color:var(--d1)}.num.n2{color:var(--d2)}.num.n3{color:var(--d3)}.num.n4{color:var(--d4)}.num.n5{color:var(--d5)}.num.n6{color:var(--d6)}
+.tray.n6{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.tray.n6 .num{font-size:clamp(24px,4vw,36px);border-radius:14px}
+.num.glow{background:#fff0c2;outline:4px solid var(--hl)}
+.num.erase{color:#2a2155}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:800 18px "Baloo 2",sans-serif;border:3px solid var(--line);border-radius:999px;padding:8px 18px;background:#fff;color:#2a2155;cursor:pointer;min-height:48px;box-shadow:0 4px 0 var(--line)}
+.btn.main{background:var(--hl);color:#fff}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.levels{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-weight:800}
+.levels button{font:800 16px Nunito,sans-serif;border:2px solid var(--ink);background:none;color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer;min-height:40px}
+.levels button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.dots{display:flex;gap:8px;justify-content:center}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--ink);opacity:.25}
+.dots i.on{opacity:1}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+.confetti b{position:absolute;top:-30px;width:14px;height:14px;border-radius:3px;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.note{font-size:14px;opacity:.8;margin:14px 0 0}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"owl" "board" "tray";gap:14px}.owl{grid-template-columns:64px minmax(0,1fr)}.owl svg{width:64px;height:74px}.bubble{font-size:17px;min-height:0}.panel{padding:12px}}
+@media(prefers-reduced-motion:reduce){.cell,.confetti b{animation:none!important}}
+</style>
+
+<div class="band">
+<header>
+  <h1>Sriram's Sudoku</h1>
+  <div class="right">
+    <div class="tabs" role="group" aria-label="Mode">
+      <button id="tabLearn" aria-pressed="false">Learn</button>
+      <button id="tabPlay" aria-pressed="true">Play</button>
+    </div>
+    <div class="stars" aria-label="Stars earned"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="#ffb400" stroke="#2a2155" stroke-width="1.6" stroke-linejoin="round"/></svg><span id="starCount">0</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="boardwrap"><div id="board" role="grid" aria-label="Sudoku board"></div></div>
+
+  <div class="owl panel">
+    <svg viewBox="0 0 96 110" aria-hidden="true">
+      <ellipse cx="48" cy="104" rx="30" ry="5" fill="#000" opacity=".15"/>
+      <path d="M14 36 L22 10 L36 26 Z M82 36 L74 10 L60 26 Z" fill="#8a5a2b"/>
+      <ellipse cx="48" cy="62" rx="36" ry="42" fill="#a86b34"/>
+      <ellipse cx="48" cy="74" rx="22" ry="26" fill="#f3d6a4"/>
+      <path d="M30 70q4 3 8 0M44 78q4 3 8 0M58 70q4 3 8 0M37 88q4 3 8 0M51 88q4 3 8 0" stroke="#c99a5a" stroke-width="2" fill="none"/>
+      <circle cx="33" cy="42" r="15" fill="#fff"/><circle cx="63" cy="42" r="15" fill="#fff"/>
+      <circle id="eyeL" cx="35" cy="43" r="7" fill="#2a2155"/><circle id="eyeR" cx="65" cy="43" r="7" fill="#2a2155"/>
+      <circle cx="37" cy="40" r="2.4" fill="#fff"/><circle cx="67" cy="40" r="2.4" fill="#fff"/>
+      <path d="M44 52 L52 52 L48 60 Z" fill="#ff9a1a"/>
+      <path d="M12 60 q-6 18 6 34 q4-16 2-34z M84 60 q6 18-6 34 q-4-16-2-34z" fill="#8a5a2b"/>
+      <path d="M38 102 v-6 M44 102 v-6 M52 102 v-6 M58 102 v-6" stroke="#ff9a1a" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <div class="bubble" aria-live="polite"><div id="talk"></div><button class="say" id="sayBtn">Read it to me</button></div>
+  </div>
+
+  <div class="traywrap">
+    <div class="panel" style="display:grid;gap:14px">
+      <div class="tray" id="tray"></div>
+      <div class="actions" id="actions"></div>
+    </div>
+    <div class="levels" id="levels"></div>
+  </div>
+</main>
+<p class="note" id="keysNote">Tap a square, then tap a number. On a keyboard, use the arrow keys and 1 to 4.</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=n=>[...Array(n).keys()];
+
+// board geometry: N x N, boxes BR rows by BC columns
+let N=4,BR=2,BC=2;
+function setSize(n){N=n;BR=2;BC=n===6?3:2}
+const BOX=i=>Math.floor(Math.floor(i/N)/BR)*(N/BC)+Math.floor((i%N)/BC);
+const ROWI=r=>range(N).map(c=>r*N+c);
+const COLI=c=>range(N).map(r=>r*N+c);
+const BOXI=b=>{const r0=Math.floor(b/(N/BC))*BR,c0=(b%(N/BC))*BC,o=[];for(let r=0;r<BR;r++)for(let c=0;c<BC;c++)o.push((r0+r)*N+c0+c);return o};
+const unitsOf=i=>[{k:'row',idx:ROWI(Math.floor(i/N))},{k:'col',idx:COLI(i%N)},{k:'box',idx:BOXI(BOX(i))}];
+const NAME={row:'row (going across)',col:'column (going down)',box:'coloured box'};
+const chip=v=>`<b class="chip c${v}">${v}</b>`;
+const list=a=>a.map(chip).join(' ');
+const digits=()=>list(range(N).map(x=>x+1));
+
+const LEVELS=[
+  {id:'4e',label:'4×4 Easy',n:4,blanks:6},
+  {id:'4h',label:'4×4 Hard',n:4,blanks:10},
+  {id:'6e',label:'6×6 Easy',n:6,blanks:14},
+  {id:'6m',label:'6×6 Medium',n:6,blanks:18},
+  {id:'6h',label:'6×6 Hard',n:6,blanks:22}
+];
+
+function makeSolution(){
+  const dig=shuffle(range(N).map(x=>x+1));
+  const rows=[],cols=[];
+  shuffle(range(N/BR)).forEach(b=>shuffle(range(BR)).forEach(x=>rows.push(b*BR+x)));
+  shuffle(range(N/BC)).forEach(s=>shuffle(range(BC)).forEach(x=>cols.push(s*BC+x)));
+  const t=BR===BC&&Math.random()<.5;
+  const pat=(r,c)=>(BC*(r%BR)+Math.floor(r/BR)+c)%N;
+  const g=[];
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const rr=t?cols[c]:rows[r],cc=t?rows[r]:cols[c];g.push(dig[pat(rr,cc)])}
+  return g;
+}
+function cands(g,i){const s=new Set(range(N).map(x=>x+1));unitsOf(i).forEach(u=>u.idx.forEach(j=>s.delete(g[j])));return [...s]}
+function countSol(g,lim=2){const i=g.indexOf(0);if(i<0)return 1;let n=0;for(const v of cands(g,i)){g[i]=v;n+=countSol(g,lim);g[i]=0;if(n>=lim)break}return n}
+function singlesSolve(g){g=g.slice();let moved=true;while(moved){moved=false;for(let i=0;i<N*N;i++)if(!g[i]){const c=cands(g,i);if(c.length===1){g[i]=c[0];moved=true}}}return !g.includes(0)}
+function makePuzzle(blanks){
+  let best=null;
+  for(let tries=0;tries<60;tries++){
+    const sol=makeSolution(),g=sol.slice();let removed=0;
+    for(const i of shuffle(range(N*N))){if(removed>=blanks)break;const v=g[i];g[i]=0;if(singlesSolve(g)&&countSol(g.slice())===1)removed++;else g[i]=v}
+    if(!best||removed>best.removed)best={sol,grid:g,removed};
+    if(removed>=blanks)break;
+  }
+  return best;
+}
+
+const DEMO=[1,2,3,4,3,4,1,2,2,1,4,3,4,3,2,1];
+const blank=arr=>DEMO.map((v,i)=>arr.includes(i)?0:v);
+const L4={r:r=>[0,1,2,3].map(c=>r*4+c),c:c=>[0,1,2,3].map(r=>r*4+c)};
+const LESSON=[
+  {grid:DEMO,hl:[],say:`<p>Hoo hoo! I'm Ollie the Owl. This is a <b>Sudoku</b>.</p><p>It has 4 rows, 4 columns and 4 coloured boxes. We only use the numbers ${list([1,2,3,4])}.</p>`},
+  {grid:DEMO,hl:L4.r(0),say:`<p><b>Rule 1:</b> each <b>row</b> going across has ${list([1,2,3,4])}, one of each. No number twice!</p>`},
+  {grid:DEMO,hl:L4.c(0),say:`<p><b>Rule 2:</b> each <b>column</b> going down also has ${list([1,2,3,4])}, one of each.</p>`},
+  {grid:DEMO,hl:[0,1,4,5],say:`<p><b>Rule 3:</b> each <b>coloured box</b> also has ${list([1,2,3,4])}, one of each.</p><p>That's all the rules!</p>`},
+  {grid:blank([6]),hl:L4.r(1),target:6,say:`<p><b>Your turn!</b> Look at the glowing row. It has ${list([3,4,2])}.</p><p>Which number is missing? Tap the empty square, then tap the number.</p>`,done:`<p>Yes! ${chip(1)} was missing. Great counting!</p>`},
+  {grid:blank([10,11,14]),hl:[8,9,10,11,2,6,10,14],target:10,say:`<p><b>Detective trick!</b> Look at the wiggly square.</p><p>Across its row: ${list([2,1])}. Down its column: ${list([3,1])}.</p><p>So it can't be ${list([1,2,3])}. What's left?</p>`,done:`<p>Super detective! Only ${chip(4)} was left. You can fill the other two squares too.</p>`},
+  {grid:DEMO,hl:[],say:`<p>You know how to play Sudoku! Ready for a bigger one? The <b>6×6</b> board uses ${list([1,2,3,4,5,6])}, and each box is 2 rows tall and 3 squares wide. Same rules!</p>`}
+];
+
+let S={mode:'play',level:'6e',n:6,stars:0,step:0,sol:[],grid:[],given:[],sel:-1,hl:[],target:-1,talk:'',done:false,hints:0};
+let errCell=-1,okCell=-1;
+
+function newGame(){
+  const L=LEVELS.find(l=>l.id===S.level)||LEVELS[2];
+  setSize(L.n);
+  const p=makePuzzle(L.blanks);
+  Object.assign(S,{mode:'play',n:N,sol:p.sol,grid:p.grid,given:p.grid.map(v=>v>0),sel:p.grid.indexOf(0),hl:[],target:-1,done:false,hints:0});
+  S.talk=N===6
+    ?`<p>Big board! Use ${digits()}. Every row, column and coloured box needs each number once.</p><p>Each box is 2 rows tall and 3 squares wide. Tap <b>Hint</b> if you get stuck.</p>`
+    :`<p>Fill every empty square so each row, column and coloured box has ${digits()}.</p><p>New to Sudoku? Tap <b>Learn</b>.</p>`;
+  render();
+}
+function loadStep(n){
+  setSize(4);
+  const st=LESSON[n];
+  Object.assign(S,{mode:'learn',n:4,step:n,sol:DEMO.slice(),grid:st.grid.slice(),given:st.grid.map(v=>v>0),hl:st.hl.slice(),target:st.target??-1,sel:st.target??-1,talk:st.say,done:false});
+  render();
+}
+
+function hint(){
+  if(S.done)return;
+  S.hints++;
+  const g=S.grid;const empties=range(N*N).filter(i=>!g[i]);
+  if(!empties.length)return;
+  const order=S.sel>=0&&!g[S.sel]?[S.sel,...empties.filter(i=>i!==S.sel)]:empties;
+  for(const i of order){for(const u of unitsOf(i)){const filled=u.idx.filter(j=>g[j]).map(j=>g[j]);if(filled.length===N-1)return showHint(i,u.idx,`<p>Look at this ${NAME[u.k]}. It already has ${list(filled.sort())}.</p><p>Which one is missing? Put it in the wiggly square!</p>`)}}
+  for(const i of order){const c=cands(g,i);if(c.length===1){const us=unitsOf(i);const seen=[...new Set(us.flatMap(u=>u.idx.map(j=>g[j]).filter(Boolean)))].sort();const parts=us.map(u=>{const vs=u.idx.map(j=>g[j]).filter(Boolean);return vs.length?`${u.k==='row'?'Across':u.k==='col'?'Down':'In its box'}: ${list(vs)}.`:''}).filter(Boolean).join(' ');return showHint(i,[...new Set(us.flatMap(u=>u.idx))],`<p>Detective time! ${parts}</p><p>So ${list(seen)} are used up. What's left?</p>`)}}
+  for(const u of ['row','col','box'])for(let k=0;k<N;k++){const idx=u==='row'?ROWI(k):u==='col'?COLI(k):BOXI(k);for(let v=1;v<=N;v++){if(idx.some(j=>g[j]===v))continue;const spots=idx.filter(j=>!g[j]&&cands(g,j).includes(v));if(spots.length===1)return showHint(spots[0],idx,`<p>In this ${NAME[u]}, where can ${chip(v)} go? The other empty squares already see a ${chip(v)} nearby. So it goes in the wiggly square!</p>`)}}
+  const i=order[0];g[i]=S.sol[i];okCell=i;S.talk=`<p>This one is tricky! The answer here is ${chip(S.sol[i])}.</p>`;check();render();
+}
+function showHint(i,hl,text){S.sel=i;S.target=i;S.hl=hl;S.talk=text;render()}
+
+function conflictMsg(i,v){
+  for(const u of unitsOf(i)){if(u.idx.some(j=>j!==i&&S.grid[j]===v))return `<p>Oops! This ${NAME[u.k]} already has a ${chip(v)}. Each number only once!</p>`}
+  return `<p>Hmm, ${chip(v)} doesn't fit there. Try another number, or tap <b>Hint</b>.</p>`;
+}
+function place(v){
+  const i=S.sel;if(i<0||S.given[i]||S.done||v>N)return;
+  if(v===0){S.grid[i]=0;render();return}
+  if(S.sol[i]===v){
+    S.grid[i]=v;okCell=i;
+    if(S.mode==='learn'&&i===S.target){S.talk=LESSON[S.step].done;S.target=-1}
+    else if(i===S.target){S.target=-1;S.hl=[];S.talk=`<p>Yes! ${chip(v)} is right. Well done!</p>`}
+    else S.talk=`<p>${['Nice!','Good thinking!','Yes!','Brilliant!'][rnd(4)]} ${chip(v)} fits.</p>`;
+    const nx=nextEmpty(i);if(nx>=0)S.sel=nx;
+    check();
+  }else{errCell=i;S.talk=conflictMsg(i,v)}
+  render();
+}
+function nextEmpty(i){for(let k=1;k<=N*N;k++){const j=(i+k)%(N*N);if(!S.grid[j])return j}return -1}
+function check(){
+  if(S.grid.includes(0))return;
+  S.done=true;S.hl=[];S.target=-1;
+  if(S.mode==='play'){
+    const earn=N===6?2:1;S.stars+=earn;try{localStorage.setItem('srs-stars',S.stars)}catch(e){}
+    const idx=LEVELS.findIndex(l=>l.id===S.level),nextL=LEVELS[idx+1];
+    S.talk=`<p><b>You did it, Sriram!</b> You earned ${earn===2?'two stars':'a star'}${S.hints===0?' with no hints at all':''}!</p>`+(nextL&&S.hints<=1?`<p>Too easy? Try <b>${nextL.label}</b>.</p>`:'');
+  }
+  else S.talk=(S.talk||'')+`<p>All filled in! Tap <b>Next</b>.</p>`;
+  confetti();
+}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const d=document.createElement('div');d.className='confetti';const cols=['#e0334b','#1f6fdc','#16994a','#8b3bd6','#ff7a1a','#ffb400'];d.innerHTML=Array.from({length:60},()=>`<b style="left:${rnd(100)}%;background:${cols[rnd(6)]};animation-delay:${Math.random()*.6}s"></b>`).join('');document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
+
+function render(){
+  const b=$('board');let h='';
+  b.className='n'+N;
+  for(let bx=0;bx<N;bx++){h+=`<div class="box b${bx}">`;for(const i of BOXI(bx)){const v=S.grid[i];const cls=['cell',v?'d'+v:'',S.given[i]?'given':'',S.hl.includes(i)?'hl':'',S.sel===i?'sel':'',S.target===i?'target':'',errCell===i?'err':'',okCell===i?'ok':''].join(' ');h+=`<button class="${cls}" data-i="${i}" aria-label="Row ${Math.floor(i/N)+1} column ${i%N+1}: ${v||'empty'}"><span>${v||''}</span></button>`}h+='</div>'}
+  b.innerHTML=h;errCell=-1;okCell=-1;
+  $('talk').innerHTML=S.talk;
+  const tray=$('tray');tray.className='tray n'+N;
+  tray.innerHTML=range(N).map(x=>x+1).map(n=>`<button class="num n${n}" data-n="${n}" aria-label="Put ${n}">${n}</button>`).join('')+`<button class="num erase" data-n="0" aria-label="Erase" title="Erase">&times;</button>`;
+  const learn=S.mode==='learn';
+  $('tabLearn').setAttribute('aria-pressed',learn);$('tabPlay').setAttribute('aria-pressed',!learn);
+  if(learn){
+    const last=S.step===LESSON.length-1,needs=LESSON[S.step].target!=null&&S.target>=0;
+    $('actions').innerHTML=`${S.step>0?'<button class="btn" data-a="back">Back</button>':''}${last?'<button class="btn main" data-a="play">Let\'s play!</button>':`<button class="btn main" data-a="next" ${needs?'style="opacity:.5"':''}>Next</button>`}`;
+    $('levels').innerHTML=`<div class="dots" style="width:100%">${LESSON.map((_,k)=>`<i class="${k<=S.step?'on':''}"></i>`).join('')}</div>`;
+  }else{
+    $('actions').innerHTML=`<button class="btn main" data-a="hint">Hint</button><button class="btn" data-a="new">${S.done?'Next puzzle':'New puzzle'}</button>`;
+    $('levels').innerHTML=`<span>Level:</span>`+LEVELS.map(l=>`<button data-l="${l.id}" aria-pressed="${S.level===l.id}">${l.label}</button>`).join('');
+  }
+  $('starCount').textContent=S.stars;
+  $('keysNote').textContent=`Tap a square, then tap a number. On a keyboard, use the arrow keys and 1 to ${N}.`;
+}
+
+$('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;const i=+c.dataset.i;if(S.given[i]){S.talk=`<p>That ${chip(S.grid[i])} is already given. Pick an empty square!</p>`}else S.sel=i;render()});
+$('tray').addEventListener('click',e=>{const n=e.target.closest('.num');if(n)place(+n.dataset.n)});
+$('actions').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;
+  if(a==='hint')hint();else if(a==='new'||a==='play')newGame();
+  else if(a==='back')loadStep(S.step-1);
+  else if(a==='next'){if(S.target>=0){S.talk=LESSON[S.step].say+`<p>Fill the wiggly square first!</p>`;render()}else loadStep(S.step+1)}});
+$('levels').addEventListener('click',e=>{const l=e.target.closest('[data-l]');if(l){S.level=l.dataset.l;newGame()}});
+$('tabLearn').onclick=()=>loadStep(0);
+$('tabPlay').onclick=()=>{if(S.mode!=='play')newGame()};
+$('sayBtn').onclick=()=>{try{const u=new SpeechSynthesisUtterance($('talk').textContent.replace(/\s+/g,' ').replace(/×/g,' by '));u.rate=.9;u.pitch=1.2;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+document.addEventListener('keydown',e=>{
+  if(/^[1-6]$/.test(e.key))place(+e.key);
+  else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0')place(0);
+  else{const m={ArrowLeft:-1,ArrowRight:1,ArrowUp:-N,ArrowDown:N}[e.key];if(m!=null){e.preventDefault();let i=S.sel<0?0:S.sel+m;if(i<0||i>=N*N)return;if((m===1&&i%N===0)||(m===-1&&i%N===N-1))return;S.sel=i;render()}}
+});
+
+function start(d){
+  try{S.stars=+localStorage.getItem('srs-stars')||0}catch(e){}
+  if(d&&d.grid&&d.n&&d.grid.length===d.n*d.n){Object.assign(S,d);setSize(S.n);render()}else newGame();
+}
+window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(S)));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+
+</body></html>

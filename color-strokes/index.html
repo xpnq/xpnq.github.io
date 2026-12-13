@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Color Strokes</title>
+<style>
+/*
+VOICE: wordless, calm, joyful — a toddler's first paint.
+IDEA: a black slate that glows wherever a small finger goes.
+PICTURE: the child's own strokes, edge to edge.
+COLOUR and TYPE: pure black ground; nine bright glowing colours incl. white; no text at all.
+LAYOUT: one full-screen canvas; a wordless start dot; a faint hold-to-clear ring for the parent.
+*/
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#000}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:#000;z-index:5;touch-action:none;cursor:pointer;transition:opacity .4s}
+#start.hide{opacity:0;pointer-events:none}
+.dot{width:min(38vmin,260px);aspect-ratio:1;border-radius:50%;
+ background:conic-gradient(#ff3b3b,#ff7a1a,#ffd400,#2ee66b,#00e5d4,#29b6ff,#b45cff,#ff4fb8,#ff3b3b);
+ box-shadow:0 0 60px rgba(255,255,255,.25);animation:pulse 1.8s ease-in-out infinite}
+.dot::after{content:"";display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,transparent 19%)}
+@keyframes pulse{50%{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}}
+#clear{position:fixed;z-index:4;width:48px;height:48px;
+ top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));touch-action:none}
+#clear svg{width:100%;height:100%;display:block;transform:rotate(-90deg)}
+#clear .bg{fill:none;stroke:rgba(255,255,255,.10);stroke-width:3}
+#clear .pr{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-dasharray:126;stroke-dashoffset:126}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="clear" aria-label="Hold to clear"><svg viewBox="0 0 48 48"><circle class="bg" cx="24" cy="24" r="20"/><circle class="pr" id="pr" cx="24" cy="24" r="20"/></svg></div>
+<div id="start" aria-label="Start"><div class="dot"></div></div>
+<script>
+{
+const cv=document.getElementById('c');
+const ctx=cv.getContext('2d');
+const start=document.getElementById('start');
+const clearBtn=document.getElementById('clear');
+const pr=document.getElementById('pr');
+const colors=['#ffffff','#ff3b3b','#ffd400','#2ee66b','#29b6ff','#ff7a1a','#b45cff','#00e5d4','#ff4fb8'];
+const strokes=new Map();
+let ci=0,W=0,H=0,dpr=1,size=30;
+
+function setup(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.lineCap='round';ctx.lineJoin='round';
+}
+function fit(){
+  const old=document.createElement('canvas');
+  old.width=cv.width;old.height=cv.height;
+  if(cv.width&&cv.height)old.getContext('2d').drawImage(cv,0,0);
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth;H=window.innerHeight;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
+  if(old.width&&old.height)ctx.drawImage(old,0,0);
+  size=Math.max(18,Math.min(W,H)*0.042);
+  setup();
+}
+function glow(c){ctx.shadowColor=c;ctx.shadowBlur=size*0.6*dpr;}
+
+/* Soft sounds: one per colour, in the same order as colors[] */
+let ac=null,master=null,lastSnd=0;
+function initAudio(){
+  try{
+    if(!ac){
+      const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+      ac=new A();
+      const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=0.3;
+      const comp=ac.createDynamicsCompressor();
+      master=ac.createGain();master.gain.value=0.22;
+      master.connect(lp);lp.connect(comp);comp.connect(ac.destination);
+    }
+    if(ac.state!=='running'){const r=ac.resume();if(r&&r.catch)r.catch(()=>{});}
+    const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();
+    s.buffer=b;s.connect(ac.destination);s.start(0);
+  }catch(_){}
+}
+function tone(f,t,dur,o){
+  o=o||{};
+  const osc=ac.createOscillator(),g=ac.createGain();
+  osc.type=o.type||'sine';
+  osc.frequency.setValueAtTime(f,t);
+  if(o.slide)osc.frequency.exponentialRampToValueAtTime(o.slide,t+dur*0.6);
+  const att=o.att||0.015,vol=o.vol||0.5;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+att);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  osc.connect(g);g.connect(master);
+  osc.start(t);osc.stop(t+dur+0.05);
+}
+const sounds=[
+  t=>{tone(1047,t,1.6,{vol:.5});tone(2094,t,1.0,{vol:.1});},                 /* white: soft bell */
+  t=>{tone(330,t,.5,{vol:.8,slide:220});},                                     /* red: warm low boop */
+  t=>{tone(659,t,.45,{vol:.5});tone(988,t+.12,.6,{vol:.45});},                /* yellow: two-note twinkle */
+  t=>{tone(300,t,.22,{vol:.7,slide:700,att:.01});},                           /* green: bubble pop */
+  t=>{tone(1200,t,.35,{vol:.5,slide:450,att:.005});},                         /* blue: water drop */
+  t=>{tone(523,t,.5,{type:'triangle',vol:.6,att:.005});},                     /* orange: soft wooden tap */
+  t=>{tone(220,t,1.4,{vol:.4,att:.25});tone(330,t,1.4,{vol:.25,att:.3});},    /* purple: gentle hum */
+  t=>{[1319,1568,1760].forEach((f,i)=>tone(f,t+i*.09,.7,{vol:.2}));},         /* cyan: tiny wind chime */
+  t=>{tone(784,t,.8,{vol:.5,att:.005});tone(1568,t,.3,{vol:.1,att:.005});}    /* pink: kalimba pluck */
+];
+function sound(k){
+  if(!ac||ac.state!=='running')initAudio();
+  if(!ac)return;
+  const now=ac.currentTime;
+  if(now-lastSnd<0.09)return; /* a whole palm down makes one sound, not five */
+  lastSnd=now;
+  try{sounds[k](now+0.01);}catch(_){}
+}
+
+function down(e){
+  e.preventDefault();
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  const k=ci%colors.length,c=colors[k];ci++;
+  sound(k);
+  const s={x:e.clientX,y:e.clientY,mx:e.clientX,my:e.clientY,c,w:size*(0.85+Math.random()*0.3)};
+  strokes.set(e.pointerId,s);
+  glow(c);ctx.fillStyle=c;
+  ctx.beginPath();ctx.arc(s.x,s.y,s.w/2,0,Math.PI*2);ctx.fill();
+}
+function move(e){
+  const s=strokes.get(e.pointerId);if(!s)return;
+  e.preventDefault();
+  const list=(e.getCoalescedEvents&&e.getCoalescedEvents().length)?e.getCoalescedEvents():[e];
+  glow(s.c);ctx.strokeStyle=s.c;ctx.lineWidth=s.w;
+  for(const p of list){
+    const x=p.clientX,y=p.clientY;
+    const nx=(s.x+x)/2,ny=(s.y+y)/2;
+    ctx.beginPath();ctx.moveTo(s.mx,s.my);ctx.quadraticCurveTo(s.x,s.y,nx,ny);ctx.stroke();
+    s.x=x;s.y=y;s.mx=nx;s.my=ny;
+  }
+}
+function up(e){
+  const s=strokes.get(e.pointerId);if(!s)return;
+  glow(s.c);ctx.strokeStyle=s.c;ctx.lineWidth=s.w;
+  ctx.beginPath();ctx.moveTo(s.mx,s.my);ctx.lineTo(s.x,s.y);ctx.stroke();
+  strokes.delete(e.pointerId);
+}
+
+cv.addEventListener('pointerdown',down,{passive:false});
+cv.addEventListener('pointermove',move,{passive:false});
+cv.addEventListener('pointerup',up);
+cv.addEventListener('pointercancel',up);
+cv.addEventListener('lostpointercapture',up);
+
+/* Block scrolling, zooming, long-press menus and text selection */
+const stop=e=>e.preventDefault();
+document.addEventListener('touchstart',e=>{if(e.touches.length>1||e.target===cv)e.preventDefault();},{passive:false});
+document.addEventListener('touchmove',stop,{passive:false});
+document.addEventListener('gesturestart',stop,{passive:false});
+document.addEventListener('gesturechange',stop,{passive:false});
+document.addEventListener('dblclick',stop,{passive:false});
+document.addEventListener('contextmenu',stop);
+document.addEventListener('selectstart',stop);
+
+/* Wordless start: one tap goes full screen and begins */
+function goFull(){
+  const el=document.documentElement;
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;
+  if(fn){try{const r=fn.call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{});}catch(_){}}
+}
+start.addEventListener('pointerup',e=>{e.preventDefault();initAudio();goFull();start.classList.add('hide');schedule();});
+
+/* Gentle fade-to-black clear, and an automatic clear every 60 seconds */
+const AUTO_MS=60000;
+let auto=0,fading=false;
+function schedule(){clearTimeout(auto);auto=setTimeout(wipe,AUTO_MS);}
+function wipe(){
+  schedule();
+  if(fading)return;
+  fading=true;
+  const t0=performance.now();
+  const step=t=>{
+    const k=(t-t0)/900;
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.shadowBlur=0;
+    ctx.globalAlpha=k>=1?1:0.16;ctx.fillStyle='#000';
+    ctx.fillRect(0,0,cv.width,cv.height);ctx.restore();
+    if(k<1)requestAnimationFrame(step);else{fading=false;setup();}
+  };
+  requestAnimationFrame(step);
+}
+
+/* Parent-only clear: hold the faint ring in the corner for 2 seconds */
+let holdT=0,raf=0;
+function tick(t){
+  const k=Math.min(1,(t-holdT)/2000);
+  pr.style.strokeDashoffset=String(126*(1-k));
+  if(k>=1){wipe();cancelHold();return;}
+  raf=requestAnimationFrame(tick);
+}
+function cancelHold(){cancelAnimationFrame(raf);raf=0;pr.style.strokeDashoffset='126';}
+clearBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();holdT=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);});
+['pointerup','pointercancel','pointerleave'].forEach(n=>clearBtn.addEventListener(n,cancelHold));
+
+let rt=0;
+window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,120);});
+fit();
+}
+</script>
+</body>
+</html>

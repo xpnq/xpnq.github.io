@@ -1,0 +1,191 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sri Ram's Hiroshima Story</title>
+<meta name="claude:search" content="A full-screen animated movie for a young child about the atomic bombs over Hiroshima and Nagasaki in 1945. One continuous story with gentle music: the city with houses and trees, the bomber, the bomb falling with a countdown, the flash, the mushroom cloud, the plane escaping the shock wave, the broken city, a simple map, then the cities rebuilt today and paper cranes for peace.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, for a 6-year-old: tender, cinematic, honest
+   IDEA a short animated film in a dark cinema, letterboxed
+   PICTURE the whole screen is the film: Hiroshima, Nagasaki, maps, today, cranes
+   COLOUR black cinema, sky blue, warm cloud, paper-crane red
+   TYPE Baloo 2 + Nunito
+   LAYOUT one screen; film fills it, captions low, small controls along the bottom */
+html,body{height:100%;margin:0;background:#000;color:#fff;overflow:hidden;font:17px/1.5 Nunito,system-ui,sans-serif}
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+#stage{position:fixed;inset:0;background:#000}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+#card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px max(5vw,16px) 120px;background:#0d1424;text-align:center;transition:opacity .6s}
+#card h1{font:800 clamp(32px,6vw,64px)/1.05 "Baloo 2",sans-serif;margin:0;max-width:18ch}
+#card p{margin:0;color:#c8d2e6;font-size:clamp(16px,2.2vw,22px);max-width:40ch}
+#card svg{width:min(92vw,820px);max-height:58svh;height:auto}
+#cap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom,0px));width:min(92vw,900px);background:rgba(8,12,22,.78);border-radius:14px;padding:10px 18px;font-weight:700;font-size:clamp(16px,2.4vw,24px);line-height:1.35;text-align:center;transition:opacity .4s}
+#clock{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));background:rgba(8,12,22,.75);border-radius:12px;padding:6px 14px;font:800 clamp(16px,2.2vw,22px) "Baloo 2",sans-serif;white-space:nowrap}
+#ctl{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:linear-gradient(transparent,rgba(0,0,0,.7))}
+button{font:700 15px Nunito,sans-serif;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+button:hover{background:rgba(255,255,255,.26)}button:focus-visible{outline:3px solid #6cc1e8}
+#play{background:#e0473c}
+#big{background:#e0473c;font-size:22px;padding:14px 30px}
+#bar{flex:1;height:44px;display:flex;align-items:center;cursor:pointer}
+#bar div{height:6px;width:100%;background:rgba(255,255,255,.25);border-radius:6px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#e0473c}
+#tm{font-variant-numeric:tabular-nums;font-size:14px;color:#c8d2e6;white-space:nowrap}
+@media(max-width:560px){#mute,#tm{display:none}}
+</style>
+
+<div id="stage">
+  <svg id="scene" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" aria-label="Animated movie"></svg>
+  <div id="clock" hidden></div>
+  <div id="cap" style="opacity:0"></div>
+  <div id="card">
+    <h1>What happened in Hiroshima and Nagasaki</h1>
+    <p>A little movie for Sri Ram. About 2 minutes.</p>
+    <button id="big">▶ Play movie</button>
+  </div>
+  <div id="ctl">
+    <button id="play">▶ Play</button>
+    <button id="again">↺</button>
+    <div id="bar"><div><i id="pg"></i></div></div>
+    <span id="tm">0:00</span>
+    <button id="mute">♪ On</button>
+    <button id="fs">⛶ Full screen</button>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const L=(a,b,k)=>a+(b-a)*Math.max(0,Math.min(1,k));
+const E=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
+function rnd(s){return()=>(s=s*16807%2147483647)/2147483647}
+let city='',G=0,playing=false,last=0,muted=false,ac=null,pad=null,booms={};
+
+const CAP={H:[[0,'Hiroshima, Japan. 6 August 1945. A sunny summer morning. People go to work, and children go to school.'],
+[5,'A big American bomber called Enola Gay flies very high, about 9 km up. It carries one bomb, named Little Boy.'],
+[12,'8:15 am. The bomb drops! It falls for 43 seconds. The pilot turns the plane away as fast as he can.'],
+[19.5,'FLASH! The bomb bursts in the air, about 600 metres above the city. Brighter than the sun.'],
+[21,'In just one second the fireball grows wider than two cricket grounds. A giant push of wind knocks the houses down.'],
+[25,'The mushroom cloud boils up, more than 13 km high. Taller than Mount Everest, and higher than the plane!'],
+[29,'Look at the plane! The wind push catches up and shakes it hard. Nobody inside is hurt. It flies home.'],
+[35,'The city is broken and burning. Very many people were hurt, and many died. It was terribly sad.']],
+N:[[0,'Three days later. Nagasaki, a port city with green hills all around. 9 August 1945.'],
+[5,'Another bomber, Bockscar, carries a bigger bomb named Fat Man. Clouds cover the city, then a small gap opens.'],
+[12,'11:02 am. The bomb drops. It falls for about 47 seconds.'],
+[19.5,'FLASH! It bursts about 500 metres above the Urakami Valley.'],
+[21,'Fat Man is even stronger than Little Boy. The blast rushes through the valley.'],
+[25,'Another giant mushroom cloud climbs high into the sky.'],
+[29,'The shock wave shakes Bockscar too. It flies away and lands with almost no fuel left.'],
+[35,'The hills blocked some of the blast, so part of the city was saved. But very many people were hurt and died.']]};
+const info={H:{t:'8:15 am',F:43},N:{t:'11:02 am',F:47}};
+const SEG=[{k:'city',c:'H',d:42},{k:'map',c:'H',d:8},{k:'title',d:4,h:'Three days later…',p:'The second bomb'},{k:'city',c:'N',d:42},{k:'map',c:'N',d:8},{k:'today',d:10},{k:'cranes',d:11}];
+const TOTAL=SEG.reduce((a,s)=>a+s.d,0);
+
+function cityParts(mode,c){
+  const r=rnd(c=='H'?11:29);let s='';
+  const gnd=mode=='after'?'#9b8f80':mode=='today'?'#6fbf66':'#86c96d';
+  const hill=mode=='after'?'#7c7168':'#5aa55a';
+  s+=c=='N'?`<path d="M-300 420 Q120 200 300 320 Q420 380 500 400 Q620 380 720 290 Q880 200 1300 400Z" fill="${hill}"/><path d="M-300 440 Q160 330 320 380 L700 390 Q860 320 1300 430Z" fill="${hill}" opacity=".7"/>`:
+    `<path d="M-300 420 Q200 360 420 400 Q700 350 1300 410Z" fill="${hill}" opacity=".55"/>`;
+  s+=`<rect x="-300" y="410" width="1600" height="400" fill="${gnd}"/>`;
+  const wat=mode=='after'?'#6f7d86':'#4aa3df';
+  s+=c=='H'?`<path d="M-300 470 Q300 440 500 480 T1300 470 L1300 500 Q700 520 500 505 T-300 500Z" fill="${wat}"/>`:`<path d="M-300 520 Q300 495 520 515 T1300 505 L1300 700 L-300 700Z" fill="${wat}"/>`;
+  for(let i=0;i<56;i++){
+    const x=-130+i*23+r()*10,y=c=='H'?(i%2?430:448)+r()*8:(i%2?425:440)+r()*10,w=20+r()*12,h=14+r()*10;
+    const yy=c=='H'&&y>440?y+50:y;
+    if(mode=='after'){s+=`<path d="M${x} ${yy+h} l${w*.3} -${h*.35} l${w*.2} ${h*.2} l${w*.3} -${h*.25} l${w*.2} ${h*.4}Z" fill="#5d544c"/>`;continue}
+    if(mode=='today'&&r()<.35){s+=`<rect x="${x}" y="${yy-h*2.2}" width="${w}" height="${h*3.2}" fill="#e9eef5" stroke="#9fb0c6"/><rect x="${x+4}" y="${yy-h*1.9}" width="${w-8}" height="4" fill="#9fc4ea"/><rect x="${x+4}" y="${yy-h*1.2}" width="${w-8}" height="4" fill="#9fc4ea"/>`;continue}
+    s+=`<rect x="${x}" y="${yy}" width="${w}" height="${h}" fill="#f4ead8" stroke="#c9b89a"/><path d="M${x-4} ${yy} L${x+w/2} ${yy-h*.55} L${x+w+4} ${yy}Z" fill="${r()<.5?'#3b4a6b':'#7a4a3a'}"/><rect x="${x+w*.4}" y="${yy+h*.4}" width="${w*.2}" height="${h*.6}" fill="#8a6a4a"/>`;
+  }
+  for(let i=0;i<28;i++){
+    const x=-150+r()*1300,y=c=='H'?415+r()*20:410+r()*25,z=10+r()*12;
+    if(mode=='after')s+=`<path d="M${x} ${y+z} l0 -${z*1.6} m0 ${z*.6} l-${z*.4} -${z*.4} m${z*.4} ${z*.1} l${z*.4} -${z*.5}" stroke="#3a312b" stroke-width="3" fill="none"/>`;
+    else s+=`<rect x="${x-2}" y="${y}" width="4" height="${z}" fill="#6b4a2f"/><circle cx="${x}" cy="${y-z*.2}" r="${z*.75}" fill="${r()<.5?'#2f8f4e':'#3fa65a'}"/><circle cx="${x-z*.3}" cy="${y-z*.4}" r="${z*.3}" fill="#58bf6c"/>`;
+  }
+  if(mode=='after')for(let i=0;i<7;i++){const x=100+r()*800;s+=`<path d="M${x} 440 q-20 -60 10 -120 q30 -60 0 -120" stroke="#5b534d" stroke-width="18" fill="none" opacity=".35" stroke-linecap="round"/>`}
+  if(c=='H'&&mode!='before'){const g=mode=='after'?'#6e655d':'#b9a98f';s+=`<rect x="470" y="380" width="60" height="45" fill="${g}"/><path d="M482 380 Q500 ${mode=='after'?352:346} 518 380" fill="none" stroke="#4e463f" stroke-width="5"/>${mode=='after'?'<path d="M488 352 v28 M500 348 v32 M512 352 v28" stroke="#4e463f" stroke-width="3"/>':''}`}
+  return s;
+}
+const planeSvg=`<g><path d="M-60 0 L60 0 L70 -6 L60 -10 L-55 -8Z" fill="#c9d1dc" stroke="#6c7a8e" stroke-width="2"/><path d="M-10 -4 L-30 -40 L-18 -40 L18 -4Z" fill="#aab6c6" stroke="#6c7a8e" stroke-width="2"/><path d="M-10 0 L-30 30 L-18 30 L18 0Z" fill="#b8c3d1"/><path d="M-60 -8 L-72 -28 L-62 -28 L-48 -8Z" fill="#aab6c6"/><circle cx="58" cy="-5" r="3" fill="#2c3a52"/><circle cx="-5" cy="-24" r="5" fill="#556" opacity=".6"/><circle cx="-5" cy="16" r="5" fill="#556" opacity=".6"/></g>`;
+function build(c){
+  if(city===c)return;city=c;
+  $('scene').innerHTML=`<g id="cam"><rect id="sky" x="-400" y="-400" width="1800" height="1400" fill="#8fd0ff"/><circle id="sun" cx="840" cy="90" r="40" fill="#ffe27a"/>
+  ${c=='N'?'<g id="clouds" opacity=".9"><ellipse cx="200" cy="200" rx="160" ry="30" fill="#fff"/><ellipse cx="760" cy="180" rx="190" ry="34" fill="#fff"/></g>':''}
+  <g id="before">${cityParts('before',c)}</g><g id="after" opacity="0">${cityParts('after',c)}</g><g id="today" opacity="0">${cityParts('today',c)}</g>
+  <circle id="ring" cx="500" cy="300" r="0" fill="none" stroke="#fff" stroke-width="6" opacity="0"/>
+  <circle id="ring2" cx="500" cy="300" r="0" fill="none" stroke="#fff" stroke-width="3" opacity="0"/>
+  <g id="cloud" opacity="0"><path id="stem" fill="#d9c7b5"/><g id="cap2"><ellipse cx="0" cy="0" rx="120" ry="60" fill="#efe0d0"/><ellipse cx="-60" cy="-20" rx="70" ry="45" fill="#f6ebdf"/><ellipse cx="60" cy="-15" rx="75" ry="48" fill="#e7d3bf"/><ellipse cx="0" cy="-45" rx="80" ry="45" fill="#fbf2e8"/><ellipse cx="0" cy="25" rx="100" ry="25" fill="#d6a886" opacity=".7"/></g></g>
+  <circle id="fire" cx="500" cy="300" r="0" fill="#ffd36b"/>
+  <g id="plane">${planeSvg}</g>
+  <g id="bomb" opacity="0"><ellipse rx="${c=='H'?6:9}" ry="${c=='H'?14:12}" fill="#3a3f4a"/><path d="M-6 -14 h12 l-3 -8 h-6Z" fill="#555"/></g></g>
+  <rect id="flash" x="-400" y="-400" width="1800" height="1400" fill="#fff" opacity="0" pointer-events="none"/>`;
+}
+const S=id=>$(id);
+function drawCity(t,c,todayK){
+  build(c);const F=info[c].F;
+  let px,py,ang=0,sh=0;
+  if(t<12){px=L(-100,500,(t-5)/7);py=80}
+  else if(t<18){const k=E((t-12)/6);px=L(500,620,k);py=L(80,70,k);ang=L(0,-35,k)}
+  else{px=L(620,1150,(t-18)/16);py=L(70,40,(t-18)/16);ang=-35+L(0,35,(t-18)/3)}
+  if(t>26.5&&t<29.5)sh=Math.sin(t*55)*7;
+  S('plane').setAttribute('transform',`translate(${px} ${py+sh}) rotate(${ang+sh}) scale(${ang<-10?-1:1} 1)`);
+  const b=S('bomb');if(t>=12&&t<19.5){b.setAttribute('opacity',1);const k=(t-12)/7.5;b.setAttribute('transform',`translate(${500+k*30} ${L(95,300,k*k)}) rotate(${-10+k*10})`)}else b.setAttribute('opacity',0);
+  S('flash').setAttribute('opacity',t>=19.5?Math.max(0,1-(t-19.5)/1.6):0);
+  S('fire').setAttribute('r',t>=19.5&&t<24?L(0,70,(t-19.5)*2)*(1-E((t-22)/2)):0);
+  S('ring').setAttribute('r',t>=19.6?(t-19.6)*260:0);S('ring').setAttribute('opacity',t>19.6&&t<23?.8-(t-19.6)/4.5:0);
+  S('ring2').setAttribute('r',t>=19.6?(t-19.6)*65:0);S('ring2').setAttribute('opacity',t>19.6&&t<29.5?.55:0);
+  const ck=E((t-20)/9);S('cloud').setAttribute('opacity',t>=20?1-(todayK||0):0);
+  const top=L(300,110,ck),w=L(20,45,ck);S('stem').setAttribute('d',`M${500-w*1.6} 430 Q${500-w} ${(top+430)/2} ${500-w*.6} ${top} L${500+w*.6} ${top} Q${500+w} ${(top+430)/2} ${500+w*1.6} 430Z`);
+  S('cap2').setAttribute('transform',`translate(500 ${top}) scale(${L(.25,1.15,ck)})`);
+  const a=t<20.5?0:E((t-20.5)/2),tk=todayK||0;
+  S('before').setAttribute('opacity',1-a);S('after').setAttribute('opacity',a*(1-tk));S('today').setAttribute('opacity',tk);
+  if(S('clouds'))S('clouds').setAttribute('opacity',t<19.5?.9:0);
+  const dk=t<20?0:1-tk;S('sky').setAttribute('fill',`color-mix(in srgb,#8a7e72 ${dk*100}%,#8fd0ff)`);S('sun').setAttribute('opacity',1-dk);
+  const z=t<19.5?L(1.18,1.1,t/19.5):t<30?L(1.1,1,E((t-21)/6)):L(1,1.08,(t-30)/12);
+  const fy=t<12?L(380,300,t/12):300;
+  S('cam').setAttribute('transform',`translate(500 ${fy}) scale(${tk?1:z}) translate(-500 -${fy})`);
+  const ck2=$('clock');ck2.hidden=!!tk;
+  ck2.textContent=t>=12&&t<19.5?`${info[c].t} · falling: ${Math.ceil(F*(1-(t-12)/7.5))} s`:`${c=='H'?'Hiroshima':'Nagasaki'} · ${info[c].t}`;
+  if(!tk){let cap='';CAP[c].forEach(x=>{if(t>=x[0])cap=x[1]});setCap(cap)}
+  const key=c+Math.floor(G/1000);if(t>=19.5&&t<20.5&&!booms[c]&&playing){booms[c]=1;boom()}
+}
+function setCap(s){const el=$('cap');if(el.textContent!==s)el.textContent=s;el.style.opacity=s?1:0}
+const star=(x,y)=>`<path d="M${x} ${y-14} l5 9 10 1 -8 7 2 10 -9 -5 -9 5 2 -10 -8 -7 10 -1Z" fill="#ffd36b" stroke="#1d2a44" stroke-width="1.5"/>`;
+const MAP={H:`<rect width="400" height="300" rx="14" fill="#e8f1df"/><path d="M0 300 L0 230 Q200 200 400 240 L400 300Z" fill="#9fd0ef"/>
+${[60,150,210,270,340].map((a,i)=>`<path d="M${180+i*4} 0 Q${a+40} 120 ${[90,170,230,300,350][i]} 300" stroke="#7cc0ea" stroke-width="${i==2?12:9}" fill="none"/>`).join('')}
+<circle id="mr" cx="205" cy="130" r="95" fill="#e0473c" fill-opacity=".14" stroke="#e0473c" stroke-width="2.5"/><circle cx="205" cy="130" r="45" fill="#e0473c" fill-opacity=".2"/>
+${star(205,130)}<text x="224" y="118" font-size="14" font-weight="700" fill="#1d2a44">near Aioi Bridge</text><text x="16" y="284" font-size="13" fill="#1d2a44">Sea</text><text x="292" y="226" font-size="12" fill="#a1342b">about 2 km</text><text x="16" y="24" font-size="15" font-weight="700" fill="#1d2a44">Hiroshima: flat land, many rivers</text>`,
+N:`<rect width="400" height="300" rx="14" fill="#e8f1df"/><path d="M0 0 Q90 80 60 300 L0 300Z" fill="#8fbf78"/><path d="M400 0 Q290 120 330 300 L400 300Z" fill="#8fbf78"/>
+<path d="M180 0 Q170 120 200 200 Q210 250 190 300" stroke="#7cc0ea" stroke-width="9" fill="none"/><path d="M120 300 Q200 240 260 300Z" fill="#9fd0ef"/>
+<circle cx="185" cy="105" r="80" fill="#e0473c" fill-opacity=".14" stroke="#e0473c" stroke-width="2.5"/><circle cx="185" cy="105" r="38" fill="#e0473c" fill-opacity=".2"/>
+${star(185,105)}<text x="204" y="96" font-size="14" font-weight="700" fill="#1d2a44">Urakami Valley</text><text x="168" y="292" font-size="13" fill="#1d2a44">Harbour</text><text x="12" y="170" font-size="13" fill="#2f5d2f">hills</text><text x="350" y="170" font-size="13" fill="#2f5d2f">hills</text><text x="150" y="250" font-size="12" fill="#1d2a44">old city centre, saved by hills</text><text x="16" y="24" font-size="15" font-weight="700" fill="#1d2a44">Nagasaki: a valley between hills</text>`};
+const r2=rnd(7);const CRANES=`<svg viewBox="0 0 400 220">${Array.from({length:11},(_,i)=>{const x=30+r2()*340,y=40+r2()*150,s=.6+r2()*.7,c=['#e0473c','#f2b134','#6cc1e8','#f5f5f5','#8fd16a'][i%5];return `<g transform="translate(${x} ${y}) scale(${s}) rotate(${r2()*30-15})"><path d="M0 0 L-40 -10 L-6 10Z" fill="${c}"/><path d="M0 0 L30 -34 L6 10Z" fill="${c}" opacity=".8"/><path d="M-6 10 L-50 -30 L-44 -32 L-2 4Z" fill="${c}"/><path d="M6 10 L34 4 L40 -14 L44 -12 L38 10Z" fill="${c}" opacity=".9"/></g>`}).join('')}</svg>`;
+let cardKey='intro';
+function showCard(key,html){const c=$('card');if(cardKey!==key){cardKey=key;c.innerHTML=html}c.style.opacity=1;c.style.pointerEvents='auto';c.hidden=false}
+function hideCard(){const c=$('card');c.style.opacity=0;c.style.pointerEvents='none';cardKey=''}
+function render(){
+  let t=G,seg=SEG[0];for(const s of SEG){seg=s;if(t<s.d)break;t-=s.d}
+  if(seg.k=='city'){hideCard();drawCity(t,seg.c)}
+  else if(seg.k=='today'){hideCard();drawCity(42,'H',E(t/2));setCap('Today, Hiroshima and Nagasaki are built again, with tall buildings, parks and trees. Hiroshima kept one broken building, the Atomic Bomb Dome, so everyone remembers.')}
+  else if(seg.k=='map'){showCard('map'+seg.c,`<svg viewBox="0 0 400 300">${MAP[seg.c]}</svg>`);$('clock').hidden=true;setCap(seg.c=='H'?'The map of Hiroshima. The star shows where the bomb burst. Inside the red circle, almost every house fell down.':'The map of Nagasaki. The bomb burst over the valley. The hills blocked some of the blast and saved part of the city.')}
+  else if(seg.k=='title'){showCard('t'+seg.h,`<h1>${seg.h}</h1><p>${seg.p}</p>`);$('clock').hidden=true;setCap('')}
+  else{showCard('cranes',`${CRANES}<h1>A thousand paper cranes</h1>`);$('clock').hidden=true;setCap('A girl named Sadako folded paper cranes to wish for peace. Children everywhere still do. Atomic bombs have never been used in a war again.')}
+  $('pg').style.width=(G/TOTAL*100)+'%';
+  const f=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;$('tm').textContent=`${f(G)} / ${f(TOTAL)}`;
+}
+function tick(now){if(!playing)return;G+=Math.min(.1,(now-last)/1000);last=now;if(G>=TOTAL){G=TOTAL;setPlay(false)}render();if(playing)requestAnimationFrame(tick)}
+function setPlay(on){playing=on;$('play').textContent=on?'❚❚ Pause':'▶ Play';if(on){if(G>=TOTAL){G=0;booms={}}startMusic();last=performance.now();requestAnimationFrame(tick)}else stopMusic()}
+$('big').onclick=()=>{setPlay(true);try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+$('play').onclick=()=>setPlay(!playing);
+$('again').onclick=()=>{G=0;booms={};render();if(!playing)setPlay(true)};
+$('bar').onclick=e=>{const r=$('bar').getBoundingClientRect();G=TOTAL*Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));booms={};render();if(!playing)setPlay(true)};
+$('fs').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'♪ Off':'♪ On';if(muted)stopMusic();else if(playing)startMusic()};
+document.addEventListener('keydown',e=>{if(e.code=='Space'){e.preventDefault();setPlay(!playing)}});
+function startMusic(){if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();if(pad)return;const gn=ac.createGain();gn.gain.value=0;gn.connect(ac.destination);gn.gain.linearRampToValueAtTime(.07,ac.currentTime+2);const notes=[261.6,293.7,329.6,392,440,523.3];let n=0;const iv=setInterval(()=>{const o=ac.createOscillator(),e=ac.createGain(),o2=ac.createOscillator();o.type='sine';o2.type='triangle';const sad=$('cap').textContent.includes('sad')||$('cap').textContent.includes('hurt');const fq=notes[(n*3+(n>>2))%6]*(sad?.75:1);o.frequency.value=fq;o2.frequency.value=fq/2;e.gain.setValueAtTime(0,ac.currentTime);e.gain.linearRampToValueAtTime(1,ac.currentTime+.4);e.gain.exponentialRampToValueAtTime(.001,ac.currentTime+2.8);o.connect(e);o2.connect(e);e.connect(gn);o.start();o2.start();o.stop(ac.currentTime+2.9);o2.stop(ac.currentTime+2.9);n++},950);pad={gn,iv}}catch(e){}}
+function stopMusic(){if(!pad)return;clearInterval(pad.iv);try{pad.gn.gain.linearRampToValueAtTime(0,ac.currentTime+.5)}catch(e){}pad=null}
+function boom(){if(muted||!ac)return;try{const len=ac.sampleRate*3.5,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**2;const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=buf;f.type='lowpass';f.frequency.value=160;g.gain.value=.4;src.connect(f);f.connect(g);g.connect(ac.destination);src.start()}catch(e){}}
+build('H');drawCity(0,'H');$('clock').hidden=true;
+}
+</script>
+
+</body></html>

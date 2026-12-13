@@ -1,0 +1,217 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Shiva and the Magic Tree</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a child's own movie premiere
+   IDEA a little cinema: dark theatre, glowing screen, subtitle bar, ticket-like controls
+   PICTURE the animated film itself, drawn live on a 16:9 canvas
+   COLOUR theatre near-black, warm popcorn yellow accent, screen colours from the story
+   TYPE Fredoka (rounded, kid-friendly) + Nunito
+   LAYOUT title on top, screen full width beneath, subtitles and controls under it; same stack on phone */
+:root{color-scheme:dark;--bg:#0e0d14;--ink:#f6f1e7;--mute:#a9a3b8;--acc:#ffc83d;--panel:#1a1824;--line:#2c2939}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{max-width:1100px;margin:0 auto;padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font:700 clamp(32px,5vw,48px)/1.05 Fredoka,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.by{color:var(--mute);margin:0 0 20px;font-size:17px}
+.by b{color:var(--acc);font-weight:700}
+.screen{position:relative;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--line),0 0 60px rgba(255,200,61,.08)}
+canvas{display:block;width:100%;aspect-ratio:16/9;cursor:pointer}
+.big{position:absolute;inset:0;margin:auto;width:96px;height:96px;border-radius:50%;border:0;background:var(--acc);color:#1a1300;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 30px rgba(0,0,0,.5)}
+.big svg{width:40px;height:40px;margin-left:6px}
+.big:hover{transform:scale(1.06)}
+.big:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.sub{min-height:3.4em;margin:14px 0 10px;font:500 clamp(18px,2.4vw,22px)/1.35 Fredoka,sans-serif;text-align:center;color:#fff}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.btn{height:44px;min-width:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#26233a;color:var(--ink);font:700 15px Nunito,sans-serif;cursor:pointer}
+.btn:hover{background:#322e4a}
+.btn.main{background:var(--acc);color:#1a1300;border-color:var(--acc);min-width:96px}
+#seek{flex:1 1 200px;accent-color:var(--acc);height:44px}
+.time{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap;font-size:14px}
+label.tg{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer;white-space:nowrap}
+label.tg input{width:20px;height:20px;accent-color:var(--acc)}
+.note{color:var(--mute);font-size:14px;margin:12px 0 0}
+details{margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font:700 20px Fredoka,sans-serif}
+ol{padding-left:1.4em}
+ol li{margin:8px 0}
+ol li button{all:unset;cursor:pointer;color:var(--ink)}
+ol li button:hover{color:var(--acc)}
+.fx{color:var(--acc);font-size:14px}
+</style>
+
+<div class="band">
+  <h1>Shiva and the Magic Tree</h1>
+  <p class="by">Story by <b>Sriram</b> · an animated movie with sound effects</p>
+  <div class="screen">
+    <canvas id="cv" width="1280" height="720" aria-label="Animated movie"></canvas>
+    <button class="big" id="big" aria-label="Play movie"><svg viewBox="0 0 24 24"><path d="M5 3l16 9-16 9z" fill="currentColor"/></svg></button>
+  </div>
+  <p class="sub" id="sub">Press play to start the movie. Turn your sound up!</p>
+  <div class="ctrl">
+    <button class="btn main" id="play">▶ Play</button>
+    <button class="btn" id="restart">⟲ Restart</button>
+    <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Movie position">
+    <span class="time" id="time">0:00 / 0:00</span>
+    <label class="tg"><input type="checkbox" id="voice" checked> Narrator voice</label>
+  </div>
+  <p class="note">The narrator reads Sriram's story aloud using your device's voice. Tap the screen to pause.</p>
+  <details>
+    <summary>The script</summary>
+    <ol id="script"></ol>
+  </details>
+</div>
+
+<script>
+{
+const c=document.getElementById('cv'),x=c.getContext('2d');
+const VW=1280,VH=720;
+let seed=7;const rnd=()=>{seed=seed*16807%2147483647;return (seed-1)/2147483646};
+const STARS=Array.from({length:150},()=>({x:rnd()*VW,y:rnd()*VH,r:rnd()*1.8+.4,p:rnd()*6}));
+const GR=Array.from({length:120},()=>({x:rnd()*VW,y:600+rnd()*120,l:8+rnd()*14}));
+const RAIN=Array.from({length:170},()=>({x:rnd()*1300,y:rnd()*800,v:.8+rnd()*.5}));
+const PIECES=Array.from({length:11},()=>({vx:-(180+rnd()*260),vy:(rnd()-.5)*220,r:6+rnd()*8}));
+const mod=(a,m)=>((a%m)+m)%m;
+const ease=q=>1-Math.pow(1-q,3);
+let shake=0;
+
+function circ(cx,cy,r,f){x.fillStyle=f;x.beginPath();x.arc(cx,cy,Math.max(r,0),0,7);x.fill()}
+function ell(cx,cy,rx,ry,f,rot=0){x.fillStyle=f;x.beginPath();x.ellipse(cx,cy,rx,ry,rot,0,7);x.fill()}
+function G(t,b){const g=x.createLinearGradient(0,0,0,VH);g.addColorStop(0,t);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(0,0,VW,VH)}
+function over(c){x.fillStyle=c;x.fillRect(0,0,VW,VH)}
+function txt(s,tx,ty,size,align='left',fill='#fff'){x.font=`700 ${size}px Fredoka, sans-serif`;x.textAlign=align;x.lineJoin='round';x.lineWidth=size/6;x.strokeStyle='rgba(0,0,0,.5)';x.strokeText(s,tx,ty);x.fillStyle=fill;x.fillText(s,tx,ty)}
+function cloud(cx,cy,s,col){circ(cx,cy,40*s,col);circ(cx+45*s,cy-15*s,50*s,col);circ(cx+95*s,cy,38*s,col);ell(cx+45*s,cy+15*s,95*s,25*s,col)}
+function stars(t,a){for(const s of STARS){x.globalAlpha=a*(.5+.5*Math.sin(t*2+s.p));circ(s.x,s.y,s.r,'#fff')}x.globalAlpha=1}
+function day(){G('#6ec3f4','#d6f0ff');circ(1180,100,50,'#ffd93b');cloud(260,120,1,'#fff');cloud(620,80,.75,'#fff')}
+function ground(col='#57b947'){x.fillStyle=col;x.fillRect(0,585,VW,135);ell(250,600,420,40,'rgba(0,0,0,.08)');x.strokeStyle='rgba(0,60,0,.35)';x.lineWidth=3;x.beginPath();for(const g of GR){x.moveTo(g.x,g.y);x.lineTo(g.x+g.l*.3,g.y-g.l)}x.stroke()}
+function storm(a){over(`rgba(22,26,46,${a})`)}
+function stormBg(){day();ground();storm(.8)}
+function space(t){over('#05060f');stars(t,1)}
+function rain(t,a){x.strokeStyle=`rgba(200,220,255,${a})`;x.lineWidth=2;x.beginPath();for(const d of RAIN){const yy=mod(d.y+t*950*d.v,800)-40,xx=mod(d.x-t*160*d.v,1300);x.moveTo(xx,yy);x.lineTo(xx-7,yy+26)}x.stroke()}
+function bolt(bx){x.strokeStyle='#fffbd0';x.lineWidth=7;x.lineJoin='miter';x.beginPath();x.moveTo(bx,0);let yy=0,xx=bx;while(yy<520){yy+=60;xx+=(yy/60%2?-40:30);x.lineTo(xx,yy)}x.stroke()}
+function flashAt(t,ts,xs){ts.forEach((ti,i)=>{if(t>ti&&t<ti+.4){bolt(xs[i]);over(`rgba(255,255,255,${(1-(t-ti)/.4)*.65})`)}})}
+function moon(mx,my,r,glow){if(glow){const g=x.createRadialGradient(mx,my,r*.8,mx,my,r*2);g.addColorStop(0,'rgba(255,255,240,.45)');g.addColorStop(1,'rgba(255,255,240,0)');x.fillStyle=g;x.fillRect(mx-r*2,my-r*2,r*4,r*4)}circ(mx,my,r,'#ece9df');[[-.35,-.3,.2],[.3,.1,.26],[-.1,.45,.14],[.45,-.4,.1]].forEach(([a,b,s])=>circ(mx+a*r,my+b*r,s*r,'#d2cec2'))}
+function earth(ex,ey,r){const g=x.createRadialGradient(ex,ey,r,ex,ey,r*1.15);g.addColorStop(0,'rgba(120,190,255,.5)');g.addColorStop(1,'rgba(120,190,255,0)');x.fillStyle=g;x.beginPath();x.arc(ex,ey,r*1.15,0,7);x.fill();x.save();x.beginPath();x.arc(ex,ey,r,0,7);x.clip();circ(ex,ey,r,'#1e6fd9');ell(ex-r*.3,ey-r*.5,r*.35,r*.22,'#3fae4a',.4);ell(ex+r*.4,ey-r*.2,r*.25,r*.4,'#3fae4a');ell(ex-r*.5,ey+r*.1,r*.2,r*.15,'#3fae4a');x.restore()}
+function pluto(px,py,r){circ(px,py,r,'#c9a27e');circ(px-r*.15,py+r*.15,r*.32,'#f2e2cc');circ(px+r*.25,py+r*.15,r*.32,'#f2e2cc');x.fillStyle='#f2e2cc';x.beginPath();x.moveTo(px-r*.45,py+r*.25);x.lineTo(px+r*.55,py+r*.25);x.lineTo(px+r*.05,py+r*.7);x.fill();circ(px-r*.4,py-r*.4,r*.1,'#a8825f');circ(px+r*.3,py-r*.5,r*.07,'#a8825f')}
+function meteor(mx,my,dx,dy,r=16){const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;const g=x.createLinearGradient(mx,my,mx-dx*170,my-dy*170);g.addColorStop(0,'rgba(255,170,40,.95)');g.addColorStop(1,'rgba(255,90,20,0)');x.strokeStyle=g;x.lineWidth=r*1.1;x.lineCap='round';x.beginPath();x.moveTo(mx,my);x.lineTo(mx-dx*170,my-dy*170);x.stroke();circ(mx,my,r*1.5,'rgba(255,200,80,.35)');circ(mx,my,r,'#6d4c41');circ(mx-r*.3,my-r*.3,r*.3,'#8d6e63')}
+function waves(t,h){['#0d47a1','#1976d2','#64b5f6'].forEach((col,k)=>{x.fillStyle=col;x.beginPath();x.moveTo(0,VH);for(let xx=0;xx<=VW;xx+=20)x.lineTo(xx,VH-h+k*45+Math.sin(xx/110+t*3+k*1.3)*28*(1+k*.3));x.lineTo(VW,VH);x.fill()});x.fillStyle='rgba(255,255,255,.8)';for(let xx=0;xx<=VW;xx+=80){const yy=VH-h+90+Math.sin(xx/110+t*3+2.6)*36;circ(xx,yy,6,'#fff')}}
+
+const FR=[[-120,-270,'a'],[-50,-335,'c'],[40,-285,'o'],[110,-335,'e'],[150,-255,'a'],[-20,-415,'m'],[80,-405,'t'],[-150,-345,'o'],[5,-225,'c'],[-90,-205,'e'],[180,-320,'m'],[-200,-270,'t']];
+function fruit(fx,fy,k){if(k=='a'){circ(fx,fy,15,'#e53935');x.strokeStyle='#5d4037';x.lineWidth=3;x.beginPath();x.moveTo(fx,fy-14);x.lineTo(fx+3,fy-22);x.stroke()}else if(k=='o')circ(fx,fy,15,'#ff9800');else if(k=='m')ell(fx,fy,12,17,'#ffca28',.4);else if(k=='t'){circ(fx,fy,12,'#d32f2f');ell(fx,fy-11,8,3,'#2e7d32')}else if(k=='c'){x.fillStyle='#ff7a1a';x.beginPath();x.moveTo(fx-9,fy-14);x.lineTo(fx+9,fy-14);x.lineTo(fx,fy+22);x.fill();ell(fx,fy-18,7,6,'#43a047')}else if(k=='e'){ell(fx,fy,10,19,'#6a1b9a',.3);ell(fx-4,fy-17,8,5,'#2e7d32',.3)}}
+function tree(tx,ty,s,o={}){x.save();x.translate(tx,ty);x.scale(s,s);x.fillStyle='#7a4b26';x.beginPath();x.moveTo(-34,0);x.lineTo(-20,-230);x.lineTo(20,-230);x.lineTo(34,0);x.fill();x.fillStyle='#5e3a1d';x.fillRect(-6,-200,8,160);
+[[0,-300,140],[-120,-265,100],[120,-265,100],[-65,-380,95],[75,-380,95]].forEach(([a,b,r])=>circ(a+10,b+12,r,'#1f7a33'));
+[[0,-300,135],[-120,-270,95],[120,-270,95],[-65,-385,90],[75,-385,90]].forEach(([a,b,r])=>circ(a,b,r,'#34a853'));
+circ(-80,-420,30,'#5cc96f');circ(60,-330,24,'#5cc96f');
+if(!o.bare)FR.forEach(([a,b,k])=>fruit(a,b,k));
+if(o.glow!=null){for(let i=0;i<14;i++){const a=i*0.45,rr=180+40*Math.sin(i*1.7);const sx=Math.cos(a+o.glow*.4)*rr,sy=-310+Math.sin(a+o.glow*.4)*rr*.85;x.globalAlpha=.5+.5*Math.sin(o.glow*4+i);star4(sx,sy,10+4*Math.sin(i))}x.globalAlpha=1}
+x.restore()}
+function star4(sx,sy,r){x.fillStyle='#fff6a8';x.beginPath();x.moveTo(sx,sy-r);x.lineTo(sx+r*.25,sy-r*.25);x.lineTo(sx+r,sy);x.lineTo(sx+r*.25,sy+r*.25);x.lineTo(sx,sy+r);x.lineTo(sx-r*.25,sy+r*.25);x.lineTo(sx-r,sy);x.lineTo(sx-r*.25,sy-r*.25);x.fill()}
+function stump(tx,ty){x.fillStyle='#7a4b26';x.beginPath();x.moveTo(-34+tx,ty);x.lineTo(-26+tx,ty-70);x.lineTo(-8+tx,ty-55);x.lineTo(6+tx,ty-80);x.lineTo(26+tx,ty-62);x.lineTo(34+tx,ty);x.fill();ell(tx,ty-2,60,10,'#3e2a18')}
+
+function liz(lx,ly,s,o={}){x.save();x.translate(lx,ly);x.scale(s*(o.flip?-1:1),s);if(o.rot)x.rotate(o.rot);
+const col=o.col||'#3fbf4a',dk=o.dk||'#2a8a35',sp=o.sp||'#ff8c1a',bel=o.bel||'#b8f0a0',w=o.walk||0;
+x.strokeStyle=col;x.lineCap='round';x.lineWidth=16;x.beginPath();x.moveTo(-40,0);x.quadraticCurveTo(-100,12+Math.sin(w)*7,-155,-14);x.stroke();
+if(o.wings){const f=o.flap??1;x.fillStyle='#9ff0a8';x.strokeStyle=dk;x.lineWidth=3;x.lineJoin='round';x.beginPath();x.moveTo(-20,-15);x.lineTo(-60,-15-75*f);x.lineTo(-28,-15-52*f);x.lineTo(-2,-15-88*f);x.lineTo(18,-15);x.closePath();x.fill();x.stroke()}
+[[-30,0],[30,1],[-16,2],[40,3]].forEach(([px,i])=>{const a=Math.sin(w+i*Math.PI/2)*.5;x.save();x.translate(px,12);x.rotate(a);x.fillStyle=i<2?dk:col;x.fillRect(-5,0,10,24);x.fillRect(-5,20,16,7);x.restore()});
+ell(0,0,56,24,col);ell(6,9,42,11,bel);
+x.fillStyle=sp;for(let i=-3;i<=3;i++){const b=Math.abs(i)*1.6;x.beginPath();x.moveTo(i*14-7,-20+b);x.lineTo(i*14,-37+b);x.lineTo(i*14+7,-20+b);x.fill()}
+ell(62,-10,31,19,col);x.fillStyle=sp;[[50,-26],[62,-28]].forEach(([a,b])=>{x.beginPath();x.moveTo(a-5,b+3);x.lineTo(a,b-9);x.lineTo(a+5,b+3);x.fill()});
+circ(71,-18,8,'#fff');circ(73,-18,4,'#111');circ(74,-20,1.4,'#fff');
+x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=3;x.beginPath();x.arc(78,-6,11,.25,1.3);x.stroke();
+if(o.gog){x.strokeStyle='#2b6cff';x.lineWidth=4;x.beginPath();x.arc(71,-18,12,0,7);x.stroke();x.beginPath();x.moveTo(59,-19);x.lineTo(38,-22);x.stroke()}
+if(o.fists){x.strokeStyle=col;x.lineWidth=12;x.beginPath();x.moveTo(38,2);x.lineTo(108,-6);x.moveTo(34,10);x.lineTo(104,16);x.stroke();circ(112,-6,o.fr||11,dk);circ(108,16,o.fr||11,dk)}
+if(o.leaf){x.strokeStyle=col;x.lineWidth=9;x.beginPath();x.moveTo(40,0);x.lineTo(34,-48);x.stroke();x.save();x.translate(30,-58);x.rotate(-.15);ell(0,0,78,22,'#2e9e3e');x.strokeStyle='#1d6b29';x.lineWidth=3;x.beginPath();x.moveTo(-74,0);x.lineTo(74,0);x.stroke();x.restore()}
+if(o.crown){x.fillStyle='#ffc83d';x.beginPath();x.moveTo(44,-26);x.lineTo(44,-52);x.lineTo(54,-40);x.lineTo(63,-58);x.lineTo(72,-40);x.lineTo(82,-52);x.lineTo(82,-26);x.fill();circ(63,-36,4,'#e53935')}
+x.restore()}
+function bubble(bx,by,w,h,text,size){x.fillStyle='#fff';x.beginPath();x.roundRect(bx,by,w,h,26);x.fill();x.beginPath();x.moveTo(bx+w*.7,by+h-2);x.lineTo(bx+w*.78,by+h+40);x.lineTo(bx+w*.85,by+h-2);x.fill();x.font=`700 ${size}px Fredoka, sans-serif`;x.textAlign='center';x.fillStyle='#1b1b2a';x.fillText(text,bx+w/2,by+h/2+size*.35)}
+
+const KOMO={col:'#8a7d5c',dk:'#5c5238',sp:'#6b6046',bel:'#c2b28a'};
+const S=[
+{d:5,cap:'Shiva and the Magic Tree. A movie by Sriram.',fx:'Twinkle',sfx:[[.3,'chime']],draw(t){G('#24316e','#f39a62');stars(t,.6);moon(1180,90,40);ground();tree(950,590,1);liz(420,575,1.1);txt('Shiva and the',70,140,62);txt('Magic Tree',70,225,86);txt('A movie by Sriram',74,285,34,'left','#ffe08a')}},
+{d:7,cap:'One day, Shiva the little lizard went walking to a tree.',fx:'Footsteps',sfx:Array.from({length:13},(_,i)=>[.2+i*.45,'step']),draw(t,p){day();ground();tree(950,590,1);const q=Math.min(p/.85,1);liz(-130+q*660,575,1.1,{walk:q<1?t*9:0})}},
+{d:6,cap:'The tree was full of fruits and vegetables. It was a magic tree!',fx:'Magic chimes',sfx:[[.3,'chime'],[2.6,'chime']],draw(t){day();ground();tree(950,590,1,{glow:t});liz(530,575,1.1)}},
+{d:7,cap:'Suddenly — CRACK! BOOM! A thunder rainstorm came.',fx:'Thunder, rain',rain:1,sfx:[[.6,'thunder'],[3.8,'thunder']],draw(t,p){const a=Math.min(p*2.5,.8);day();ground();storm(a);tree(950,590,1);liz(530,575,1.1);storm(a*.3);rain(t,Math.min(p*2,1)*.7);flashAt(t,[.6,3.8],[220,640])}},
+{d:6,cap:'Shiva hid under the leaves, but the rain kept pouring down.',fx:'Rain',rain:1,sfx:[[3,'thunder']],draw(t){stormBg();tree(950,590,1);liz(800,580,1,{leaf:1});storm(.25);rain(t,.7);flashAt(t,[3],[300])}},
+{d:8,cap:'Why was there a storm? Because the moon was coming closer and closer to Earth!',fx:'Deep rumble',rain:1,sfx:[[.3,'rumble'],[4,'rumble']],draw(t,p){stormBg();moon(320,200,40+p*120,true);tree(950,590,1);liz(800,580,1,{leaf:1});storm(.2);rain(t,.6)}},
+{d:10,cap:'Far away in space, a meteor smashed into Pluto. Pluto broke into lots of little meteors, and they all flew towards Earth!',fx:'Whoosh, BOOM',sfx:[[.3,'whoosh'],[2.5,'boom'],[3.2,'whoosh']],draw(t){space(t);earth(110,640,80);pluto(980,360,110);if(t<2.5){const q=t/2.5;meteor(1450-410*q,-80+370*q,-410,370,22)}else{const k=t-2.5;if(k<.4)over(`rgba(255,230,180,${(1-k/.4)*.7})`);for(const pc of PIECES)meteor(980+pc.vx*k,360+pc.vy*k,pc.vx,pc.vy,pc.r)}}},
+{d:8,cap:'But Shiva was not just a lizard. He was a dragon lizard, and a secret scientist!',fx:'Pop! Ding!',sfx:[[.5,'pop'],[4,'chime']],draw(t){G('#2d2f5e','#6b4f9a');stars(t,.5);ground('#3f8f3a');liz(520,555,2,{wings:1,flap:.8+.2*Math.sin(t*4),gog:1});circ(760,330,12,'#fff');circ(800,280,20,'#fff');ell(950,170,140,95,'#fff');txt(t<4?'?':'!',950,215,130,'center','#2b6cff')}},
+{d:8,cap:'Giant tsunami waves crashed, and meteors fell from the sky everywhere!',fx:'Whoosh, BOOM, waves',sfx:[[.4,'whoosh'],[1.4,'boom'],[2.6,'whoosh'],[3.6,'boom'],[5,'boom'],[6.4,'whoosh']],draw(t,p){G('#3a1c2e','#c0583a');stars(t,.3);for(let i=0;i<6;i++){const q=mod(t*.6+i/6,1);meteor(i*230+240-320*q,-60+720*q,-320,720)}waves(t,170+p*220);shake=p*5}},
+{d:10,cap:'The moon was going to hit Earth in 9 seconds! 9, 8, 7, 6, 5, 4, 3, 2, 1!',fx:'Countdown beeps',sfx:Array.from({length:9},(_,i)=>[.2+i,'beep']),draw(t,p){shake=p*9;G('#0c0f2a','#3b2a55');stars(t,.8);moon(640,240,110+p*330,true);ground('#1f3b22');if(t<9.2)txt(String(9-Math.min(8,Math.floor(t))),640,680,170,'center','#ffc83d')}},
+{d:4,cap:'BOOM! The moon crashed into Earth!',fx:'Giant BOOM',sfx:[[.05,'boom'],[.4,'thunder']],draw(t,p){shake=(1-p)*26;G('#5a3a20','#d9a066');moon(640,980,640);for(let i=0;i<9;i++)circ(80+i*140,400-Math.sin(i)*60-p*80,60+20*Math.sin(i*2),'rgba(120,90,60,.45)');if(p<.5)over(`rgba(255,255,255,${(1-p*2)*.9})`)}},
+{d:7,cap:'And then a meteor fell right on the magic tree!',fx:'Whoosh, BOOM',sfx:[[.2,'whoosh'],[1.5,'boom']],draw(t){G('#8a96a8','#cfd6df');ground('#5b9a4a');if(t<1.5){tree(950,590,1);const q=t/1.5;meteor(1350-400*q,-60+390*q,-400,390,22)}else{const k=t-1.5;shake=Math.max(0,1-k)*14;stump(950,590);for(let i=0;i<6;i++)circ(950+Math.sin(i*2+k)*40,500-k*60-i*45,30+i*6,`rgba(90,90,90,${Math.max(0,.5-i*.06)})`)}liz(380,575,1.1)}},
+{d:8,cap:'So Shiva planted the tree again, and it grew and grew, all the way back!',fx:'Growing sound, chimes',sfx:[[1.5,'grow'],[6.6,'chime']],draw(t){day();ground();ell(950,590,60,10,'#6d4c2a');const g=t<1.5?0:Math.min((t-1.5)/5,1);if(t<1.5)ell(950,500+Math.min(t/1.2,1)*85,8,11,'#8d5a2b');else tree(950,590,.05+.95*ease(g),{bare:g<.85,glow:g>=1?t:undefined});liz(770,575,1.1)}},
+{d:10,cap:'Then Shiva spread his wings and flew up into the sky. He was so fast, he could fly around the whole Earth in one second!',fx:'Whoosh, whoosh',sfx:[[.3,'whoosh'],[3,'whoosh'],[6,'whoosh']],draw(t,p){G(p>.5?'#0b1240':'#1a237e','#64b5f6');for(let i=0;i<6;i++)cloud(i*230-60,mod(i*260+t*700,1100)-200,.9,'rgba(255,255,255,.85)');x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=3;for(let i=0;i<10;i++){const yy=mod(i*90+t*1400,800);x.beginPath();x.moveTo(380+i*55,yy);x.lineTo(380+i*55,yy+70);x.stroke()}liz(640,400+Math.sin(t*3)*20,1.5,{wings:1,flap:.6+.5*Math.sin(t*14),rot:-1.2})}},
+{d:9,cap:'Shiva touched the moon and pushed it back. But it kept coming back, again and again!',fx:'Whoosh',sfx:[[1.75,'whoosh'],[5.25,'whoosh'],[8.75,'whoosh']],draw(t){space(t);earth(150,720,300);const mx=820+150*Math.cos(t*Math.PI*2/3.5);moon(mx,330,130,true);liz(mx-130-118,345,1,{wings:1,flap:.7+.3*Math.sin(t*10),fists:1})}},
+{d:8,cap:'One last time, Shiva made two big fists and pushed with ALL his power!',fx:'Rumble, mighty BOOM',sfx:[[.3,'rumble'],[2.6,'boom'],[2.8,'whoosh']],draw(t){space(t);earth(150,720,300);if(t<2.6){shake=t*3;const g=x.createRadialGradient(440,345,10,440,345,90+t*30);g.addColorStop(0,'rgba(255,220,80,.7)');g.addColorStop(1,'rgba(255,220,80,0)');x.fillStyle=g;x.fillRect(250,150,400,400);moon(670,330,130,true);liz(422,345,1,{wings:1,flap:1,fists:1,fr:11+t*4})}else{const k=ease(Math.min((t-2.6)/3,1));x.strokeStyle='rgba(255,220,80,.6)';x.lineWidth=5;for(let i=0;i<8;i++){x.beginPath();x.moveTo(560,345+(i-4)*22);x.lineTo(560+260*k,345+(i-4)*22-200*k);x.stroke()}moon(670+480*k,330-210*k,130-90*k,true);liz(422,345,1,{wings:1,flap:1,fists:1,fr:21})}}},
+{d:6,cap:'The moon went back to its place in the sky, and it stayed there.',fx:'Calm chimes',sfx:[[.4,'chime']],draw(t){G('#141a3e','#3a4a8a');stars(t,1);moon(1100,120,48,true);ground();storm(.45);tree(950,590,1);liz(530,575,1.1)}},
+{d:10,cap:'Then the king of the forest, the Komodo dragon, came to Shiva and said: Thank you, Shiva, for saving our world!',fx:'Big footsteps, fanfare',sfx:[[.3,'stomp'],[.8,'stomp'],[1.3,'stomp'],[1.8,'stomp'],[2.4,'fanfare']],draw(t){day();ground();tree(220,590,.9);liz(470,575,1.1);const q=Math.min(t/2.2,1);liz(1420-q*500,560,1.7,{...KOMO,flip:1,crown:1,walk:q<1?t*7:0});if(t>2.4)bubble(500,90,560,120,'Thank you, Shiva!',56)}},
+{d:6,cap:'The End. A movie by Sriram.',fx:'Fanfare',sfx:[[.3,'fanfare']],draw(t){G('#ff8a50','#ffd27a');circ(640,520,110,'#fff1a8');ground();tree(1100,590,.9);liz(380,575,1.1);liz(760,560,1.5,{...KOMO,flip:1,crown:1});txt('The End',70,170,110);txt('A movie by Sriram',74,240,40,'left','#fff5cc')}}
+];
+let acc=0;S.forEach(s=>{s.start=acc;acc+=s.d});const TOTAL=acc;
+
+/* audio */
+let A,NB,master,rainG;
+function au(){if(A)return;try{A=new (window.AudioContext||window.webkitAudioContext)();master=A.createGain();master.gain.value=.8;master.connect(A.destination);NB=A.createBuffer(1,A.sampleRate*2,A.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const rs=A.createBufferSource();rs.buffer=NB;rs.loop=true;const f=A.createBiquadFilter();f.type='highpass';f.frequency.value=1400;rainG=A.createGain();rainG.gain.value=0;rs.connect(f).connect(rainG).connect(master);rs.start()}catch(e){A=null}}
+function noise(dur,type,f0,f1,vol,att=.01){const n=A.currentTime,s=A.createBufferSource();s.buffer=NB;s.loop=true;const f=A.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,n);if(f1)f.frequency.exponentialRampToValueAtTime(f1,n+dur);const g=A.createGain();g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(vol,n+att);g.gain.exponentialRampToValueAtTime(.0001,n+dur);s.connect(f).connect(g).connect(master);s.start(n);s.stop(n+dur+.1)}
+function tone(fr,dur,type='sine',vol=.2,f1,delay=0){const n=A.currentTime+delay,o=A.createOscillator();o.type=type;o.frequency.setValueAtTime(fr,n);if(f1)o.frequency.exponentialRampToValueAtTime(f1,n+dur);const g=A.createGain();g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(vol,n+.02);g.gain.exponentialRampToValueAtTime(.0001,n+dur);o.connect(g).connect(master);o.start(n);o.stop(n+dur+.05)}
+const FX={
+thunder:()=>{noise(3.2,'lowpass',700,70,1,.02);tone(55,2.4,'sine',.5,28)},
+boom:()=>{noise(1.8,'lowpass',1000,60,1,.01);tone(95,1.4,'sine',.8,28)},
+whoosh:()=>noise(1,'bandpass',300,3200,.7,.35),
+step:()=>noise(.09,'bandpass',2500,0,.25),
+stomp:()=>{tone(70,.35,'sine',.6,40);noise(.2,'lowpass',400,0,.4)},
+chime:()=>[784,988,1175,1568].forEach((f,i)=>tone(f,.9,'sine',.13,0,i*.13)),
+beep:()=>tone(880,.18,'square',.08),
+grow:()=>tone(220,4.5,'triangle',.14,1100),
+pop:()=>tone(500,.15,'sine',.25,1300),
+rumble:()=>noise(4,'lowpass',140,60,.7,1),
+fanfare:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i>3?.8:.35,'triangle',.17,0,i*.17))
+};
+function fire(n){if(A&&FX[n])try{FX[n]()}catch(e){}}
+
+/* narrator */
+const vbox=document.getElementById('voice');
+function speak(s){try{speechSynthesis.cancel();if(!vbox.checked)return;const u=new SpeechSynthesisUtterance(s.cap);u.lang='en-IN';u.rate=.95;u.pitch=1.15;const v=speechSynthesis.getVoices().find(v=>/en.IN/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function hush(){try{speechSynthesis.cancel()}catch(e){}}
+vbox.addEventListener('change',()=>{if(!vbox.checked)hush()});
+
+/* player */
+const sub=document.getElementById('sub'),seek=document.getElementById('seek'),tm=document.getElementById('time'),pb=document.getElementById('play'),big=document.getElementById('big');
+seek.max=TOTAL;
+let T=0,playing=false,last=0,curScene=-1,fresh=true;
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const sceneAt=t=>{for(let i=S.length-1;i>=0;i--)if(t>=S[i].start)return i;return 0};
+function fit(){const d=devicePixelRatio||1,r=c.getBoundingClientRect();c.width=Math.round(r.width*d);c.height=Math.round(r.width*9/16*d);render()}
+function render(){const i=sceneAt(T),s=S[i],t=T-s.start;shake=0;x.setTransform(c.width/VW,0,0,c.height/VH,0,0);x.save();x.translate(0,0);
+ // draw once to compute shake, then apply shake offset on next frames
+ const sx=(Math.random()-.5)*shakeLast,sy=(Math.random()-.5)*shakeLast;x.translate(sx,sy);x.fillStyle='#000';x.fillRect(-40,-40,VW+80,VH+80);try{s.draw(t,t/s.d)}catch(e){}x.restore();shakeLast=playing?shake:0;
+ if(i!==curScene){curScene=i;sub.textContent=s.cap;if(playing)speak(s)}
+ seek.value=T;tm.textContent=fmt(T)+' / '+fmt(TOTAL)}
+let shakeLast=0;
+function tick(now){if(!playing)return;const dt=Math.min((now-last)/1000,.1);last=now;const prev=T;T=Math.min(T+dt,TOTAL);
+ for(const s of S)for(const [at,n] of s.sfx||[]){const ft=s.start+at;if(ft>prev&&ft<=T)fire(n)}
+ if(rainG){const want=S[sceneAt(T)].rain?.12:0;if(Math.abs(rainG.gain.value-want)>.01)rainG.gain.setTargetAtTime(want,A.currentTime,.4)}
+ render();
+ if(T>=TOTAL){stop();big.hidden=false;big.setAttribute('aria-label','Watch again');return}
+ requestAnimationFrame(tick)}
+function play(){au();if(A&&A.state==='suspended')A.resume();if(T>=TOTAL||fresh)T=0;fresh=false;playing=true;big.hidden=true;pb.textContent='❚❚ Pause';curScene=-1;last=performance.now();requestAnimationFrame(tick)}
+function stop(){playing=false;pb.textContent='▶ Play';hush();if(rainG)rainG.gain.setTargetAtTime(0,A.currentTime,.1);render()}
+pb.onclick=()=>playing?stop():play();
+big.onclick=play;
+c.onclick=()=>playing?stop():play();
+document.getElementById('restart').onclick=()=>{T=0;curScene=-1;hush();if(!playing)play();else render()};
+seek.oninput=()=>{T=+seek.value;fresh=false;curScene=-1;hush();render()};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();playing?stop():play()}});
+
+document.getElementById('script').innerHTML=S.map((s,i)=>`<li><button data-i="${i}">${s.cap.replace(/</g,'&lt;')}</button> <span class="fx">· sound: ${s.fx}</span></li>`).join('');
+document.getElementById('script').onclick=e=>{const b=e.target.closest('button');if(!b)return;T=S[+b.dataset.i].start+.01;fresh=false;curScene=-1;hush();render();window.scrollTo({top:0,behavior:'smooth'});if(!playing)play()};
+
+T=2;const ro=new ResizeObserver(fit);ro.observe(c);
+document.fonts&&document.fonts.ready.then(()=>{render();sub.textContent='Press play to start the movie. Turn your sound up!'});
+T=2;fit();sub.textContent='Press play to start the movie. Turn your sound up!';
+}
+</script>
+
+</body></html>
