@@ -12,6 +12,7 @@
     { "title": "Bullseye Range", "path": "bullseye-range/", "section": "games", "emoji": "🏹", "blurb": "Draw the bow, beat the wind and moving targets across eight archery ranges.", "artifact": "9d323de9-dbc2-49aa-89e2-a5c7f8aa8ad8", "version": "1796727544-b51f" },
     { "title": "Sriram's Car Race", "path": "car-game/", "section": "games", "emoji": "🏎️", "blurb": "A colourful car race.", "artifact": "6e4544da-1e51-4f8b-8eba-952d0309fffe", "version": "1796725235-829b" },
     { "title": "Tap Tap Friends", "path": "tap-tap-friends/", "section": "games", "emoji": "🐣", "blurb": "A gentle, wordless tapping toy for a one-year-old.", "artifact": "f6feb260-e9cb-4385-b05f-a2d89b707254", "version": "1795686213-fab4" },
+    { "title": "Shield Hero", "path": "shield-hero/", "section": "games", "emoji": "🛡️", "blurb": "Tap the matching shield to bounce goo balls back at cute flying robots, through colours, shapes, counting and sums to a Mega Bot boss.", "artifact": "8nYNvLUYJy2w1x6JpXrJkp", "version": "1797755962-2b85" },
 
     { "title": "Sriram's Sudoku", "path": "sudoku/", "section": "learning", "emoji": "🦉", "blurb": "4×4 and 6×6 Sudoku with an owl teacher, a step-by-step lesson and hints that explain why.", "artifact": "e4718b98-a4f6-4dde-8c40-c55d68de5fc8", "version": "1796814501-ea34" },
     { "title": "Word Helper", "path": "word-helper/", "section": "learning", "emoji": "✏️", "blurb": "Say a word, see it written big, then spell it back letter by letter.", "artifact": "f262b82f-8660-4025-afce-08aa39da838f", "version": "1796544440-9292", "manual": true },
